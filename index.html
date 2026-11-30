@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RepUp</title>
+<meta name="theme-color" content="#12161a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="RepUp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
+<style>
+:root{--bg:#e8ebee;--card:#fff;--ink:#17202a;--mute:#5c6975;--line:#cfd6dc;--blue:#1d5cbb;--green:#1f8a4c;--yellow:#e5ac12;--red:#cf352b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161a;--card:#1d232a;--ink:#edf0f3;--mute:#9aa7b3;--line:#35404a;--blue:#6aa1f5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161a;--card:#1d232a;--ink:#edf0f3;--mute:#9aa7b3;--line:#35404a;--blue:#6aa1f5;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Sofia Sans",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 12px 40px}
+h1,h2,.num{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;margin:0}
+h1{font-size:30px}h2{font-size:22px;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;min-height:40px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--blue);border-color:var(--blue);color:var(--bg);font-weight:600}
+input,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center}
+.between{justify-content:space-between}
+.tabs{margin:12px 0}.tabs button{flex:1}.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px}
+.bar{display:flex;align-items:center;height:48px;margin:8px 0;position:relative;justify-content:center;gap:2px}
+.bar:before{content:"";position:absolute;left:0;right:0;height:6px;background:var(--mute);border-radius:3px}
+.bar i{position:relative;width:12px;max-width:3%;flex:0 1 12px;height:44px;border-radius:3px;background:var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.num{font-size:28px;font-variant-numeric:tabular-nums}
+small{color:var(--mute);font-size:14px}
+.set{display:grid;grid-template-columns:22px 1fr 1fr 1fr 48px;gap:6px;align-items:center;margin-top:8px;text-align:center}
+.set input{text-align:center;font-size:18px}
+.head{color:var(--mute);font-size:13px}
+.plate{width:48px;height:48px;padding:0;border-radius:50%;border:4px solid var(--line);font-size:20px;font-weight:600}
+.full{background:var(--green)!important;border-color:var(--green);color:#fff}
+.part{background:var(--yellow)!important;border-color:var(--yellow);color:#17202a}
+.fail{background:var(--red)!important;border-color:var(--red);color:#fff}
+form{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+form .wide{grid-column:1/-1}
+label{font-size:14px;color:var(--mute)}
+.day{width:100%;text-align:left;margin-bottom:8px;padding:12px}
+select{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}.tabs #tabSet{flex:0 0 56px;font-size:20px}.stack{display:grid;gap:10px}.stack p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>RepUp</h1>
+<div class="row tabs"><button id="tabDay"></button><button id="tabHist"></button><button id="tabSet">⚙</button></div>
+<div id="app"></div>
+</main>
+<script>
+const KEY='workout-days',SKEY='repup-settings',root=document.documentElement,hosted=!!window.claude,hostTheme=root.getAttribute('data-theme');
+// кожен рядок: [укр, eng, рус]
+const T={day:['Тренування','Workout','Тренировка'],hist:['Історія','History','История'],cfg:['Налаштування','Settings','Настройки'],
+sets:['підходи','sets','подходы'],reps:['повтори (КПШ)','total reps','повторы (КПШ)'],ton:['тоннаж','volume','тоннаж'],
+last:['Минулого разу','Last time','В прошлый раз'],empty:['Тут з’являться ваші тренування.','Your workouts will appear here.','Здесь появятся ваши тренировки.'],
+prev:['Попередній день','Previous day','Предыдущий день'],next:['Наступний день','Next day','Следующий день'],date:['Дата','Date','Дата'],today:['Сьогодні','Today','Сегодня'],
+del:['Видалити','Delete','Удалить'],sure:['Точно видалити?','Really delete?','Точно удалить?'],w:['Вага','Weight','Вес'],t:['План','Plan','План'],d:['Зробив','Done','Сделал'],ok:['Готово','Check','Готово'],set:['Підхід','Set','Подход'],
+plus:['Додати підхід','Add set','Добавить подход'],minus:['Прибрати останній','Remove last','Убрать последний'],copy:['Повторити минуле тренування','Repeat last workout','Повторить прошлую тренировку'],
+ex:['Вправа','Exercise','Упражнение'],nsets:['Підходи','Sets','Подходы'],nreps:['Повтори','Reps','Повторы'],add:['Додати вправу','Add exercise','Добавить упражнение'],note:['Нотатки про тренування','Workout notes','Заметки о тренировке'],
+lang:['Мова','Language','Язык'],theme:['Тема','Theme','Тема'],auto:['Як у системі','System','Как в системе'],light:['Світла','Light','Светлая'],dark:['Темна','Dark','Тёмная'],
+unit:['Одиниці ваги','Weight unit','Единицы веса'],unitHint:['Змінюється лише підпис, числа не перераховуються.','Only the label changes; numbers are not converted.','Меняется только подпись, числа не пересчитываются.'],
+dsets:['Підходів за замовчуванням','Default sets','Подходов по умолчанию'],dreps:['Повторів за замовчуванням','Default reps','Повторов по умолчанию'],
+data:['Дані','Data','Данные'],exp:['Експортувати дані','Export data','Экспорт данных'],imp:['Імпортувати з файлу','Import from file','Импорт из файла'],
+impHint:['Дні з файлу замінять ті самі дати, інші залишаться.','Days in the file replace the same dates; others stay.','Дни из файла заменят те же даты, остальные останутся.'],
+imported:['Імпортовано днів','Days imported','Импортировано дней'],bad:['Не вдалося прочитати файл. Оберіть файл експорту RepUp.','Couldn’t read the file. Choose a RepUp export.','Не удалось прочитать файл. Выберите файл экспорта RepUp.'],
+expFail:['Файл не збережено.','The file was not saved.','Файл не сохранён.'],wipe:['Видалити всі дані','Delete all data','Удалить все данные'],
+install:['Встановити додаток','Install app','Установить приложение'],hint:['Android: меню Chrome → «Встановити додаток». iPhone: Safari → «Поділитися» → «На початковий екран».','Android: Chrome menu → Install app. iPhone: Safari → Share → Add to Home Screen.','Android: меню Chrome → «Установить приложение». iPhone: Safari → «Поделиться» → «На экран Домой».'],
+local:['Зберігається на цьому пристрої','Saved on this device','Хранится на этом устройстве'],saved:['Збережено у вашому акаунті','Saved to your account','Сохранено в вашем аккаунте'],fail:['Синхронізація недоступна. Дані є на цьому пристрої.','Sync unavailable. Data is on this device.','Синхронизация недоступна. Данные есть на этом устройстве.']};
+const EX=[['Ривок','Snatch','Рывок'],['Поштовх','Clean and jerk','Толчок'],['Взяття на груди','Clean','Взятие на грудь'],['Поштовх від грудей','Jerk','Толчок от груди'],['Ривкова тяга','Snatch pull','Рывковая тяга'],['Поштовхова тяга','Clean pull','Толчковая тяга'],['Присідання на спині','Back squat','Приседания на спине'],['Присідання на грудях','Front squat','Приседания на груди'],['Станова тяга','Deadlift','Становая тяга'],['Жим стоячи','Overhead press','Жим стоя'],['Жим лежачи','Bench press','Жим лёжа'],['Підтягування','Pull-ups','Подтягивания'],['Віджимання','Push-ups','Отжимания'],['Прес','Abs','Пресс']];
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const nl=(navigator.language||'').slice(0,2);
+const cfg=Object.assign({lang:nl==='en'?1:nl==='ru'?2:0,theme:'auto',unit:'kg',sets:4,reps:3},read(SKEY));
+const t=k=>T[k][cfg.lang],loc=()=>['uk-UA','en-GB','ru-RU'][cfg.lang],unit=()=>cfg.unit==='lb'?['фунти','lb','фунты'][cfg.lang]:['кг','kg','кг'][cfg.lang];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const num=v=>Math.max(0,parseFloat(String(v).replace(',','.'))||0);
+let days=read(KEY),date=iso(new Date()),view='day',remote=null,timer,busy=false,status='local',msg='',dl=null,prompt_=null;
+const dirty=new Set();
+const day=()=>days[date]||{ex:[],note:'',u:0};
+function edit(){const d=days[date]||(days[date]=day());d.u=Date.now();return d}
+function save(k=date){write(KEY,days);dirty.add(k);clearTimeout(timer);timer=setTimeout(flush,700)}
+function setStatus(k){status=k;if($('status'))$('status').textContent=t(k)}
+async function flush(){
+  if(!remote||busy)return;busy=true;
+  try{for(const k of [...dirty]){dirty.delete(k);try{await remote.doc('d-'+k).set(days[k])}catch(e){dirty.add(k);throw e}}setStatus('saved')}
+  catch(e){setStatus('fail')}
+  busy=false;if(dirty.size&&status==='saved')flush();
+}
+function theme(){
+  const v=cfg.theme==='auto'?hostTheme:cfg.theme;
+  v?root.setAttribute('data-theme',v):root.removeAttribute('data-theme');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim());
+}
+function stats(d){const s={all:0,done:0,reps:0,kg:0};d.ex.forEach(e=>e.sets.forEach(x=>{s.all++;if(x.ok){s.done++;s.reps+=num(x.d);s.kg+=num(x.d)*num(x.w)}}));return s}
+const state=x=>!x.ok?'':num(x.d)===0?'fail':num(x.d)<num(x.t)?'part':'full';
+const mark=x=>({'':'',fail:'✕',part:'½',full:'✓'})[state(x)];
+function summary(){
+  const d=day(),s=stats(d);
+  $('sum').innerHTML='<div class="bar" role="img" aria-label="'+s.done+'/'+s.all+'">'+d.ex.flatMap(e=>e.sets).map(x=>'<i class="'+state(x)+'"></i>').join('')+'</div><div class="stats">'+
+  [[s.done+'/'+s.all,t('sets')],[s.reps,t('reps')],[Math.round(s.kg).toLocaleString(loc()),t('ton')+', '+unit()]].map(a=>'<div><div class="num">'+a[0]+'</div><small>'+a[1]+'</small></div>').join('')+'</div>';
+}
+const before=()=>Object.keys(days).filter(k=>k<date&&days[k].ex.length).sort().reverse();
+function last(name){
+  for(const k of before()){const e=days[k].ex.find(e=>e.name.toLowerCase()===name.toLowerCase());
+    if(e){const r=e.sets.filter(x=>x.ok).map(x=>(num(x.w)?num(x.w)+'×':'')+num(x.d)).join(', ');if(r)return t('last')+' ('+parse(k).toLocaleDateString(loc())+'): '+r}}
+  return '';
+}
+const opt=(key,list)=>'<label>'+t(key==='sets'?'dsets':key==='reps'?'dreps':key)+'<select data-s="'+key+'">'+list.map(([v,n])=>'<option value="'+v+'"'+(String(cfg[key])===String(v)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+const range=n=>Array.from({length:n},(_,i)=>[i+1,i+1]);
+function settings(){
+  return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
+  opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+
+  '<section class="card stack"><h2>'+t('data')+'</h2><small id="status">'+t(status)+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
+  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.2</small>';
+}
+function render(){
+  root.lang=['uk','en','ru'][cfg.lang];
+  [['tabDay','day'],['tabHist','hist'],['tabSet','cfg']].forEach(([id,v])=>{$(id).setAttribute('aria-pressed',view===v);if(v!=='cfg')$(id).textContent=t(v);else $(id).setAttribute('aria-label',t(v))});
+  if(view==='cfg'){$('app').innerHTML=settings();return}
+  if(view==='hist'){
+    const keys=Object.keys(days).filter(k=>days[k].ex.length||days[k].note).sort().reverse();
+    $('app').innerHTML=keys.map(k=>{const s=stats(days[k]);return '<button class="day" data-a="open" data-k="'+esc(k)+'"><h2>'+esc(parse(k).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'long',year:'numeric'}))+'</h2>'+esc(days[k].ex.map(e=>e.name).join(', ')||days[k].note)+'<br><small>'+t('sets')+' '+s.done+'/'+s.all+', '+t('reps')+' '+s.reps+', '+t('ton')+' '+Math.round(s.kg)+' '+unit()+'</small></button>'}).join('')||'<p>'+t('empty')+'</p>';
+    return;
+  }
+  const d=day(),names=new Set(EX.map(e=>e[cfg.lang]));
+  Object.values(days).forEach(x=>x.ex.forEach(e=>names.add(e.name)));
+  const field=(n,l,v,m='numeric')=>'<label>'+l+'<input name="'+n+'" inputmode="'+m+'" value="'+v+'"></label>';
+  $('app').innerHTML='<div class="row between"><button data-a="prev" aria-label="'+t('prev')+'">‹</button><input type="date" id="date" aria-label="'+t('date')+'" value="'+date+'"><button data-a="next" aria-label="'+t('next')+'">›</button><button data-a="today">'+t('today')+'</button></div>'+
+  '<h2 style="margin-top:12px">'+parse(date).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})+'</h2><div id="sum"></div>'+
+  d.ex.map((e,i)=>{const l=last(e.name);return '<section class="card"><div class="row between"><h2>'+esc(e.name)+'</h2><button data-a="del" data-i="'+i+'">'+t('del')+'</button></div>'+(l?'<small>'+esc(l)+'</small>':'')+
+    '<div class="set head"><span>№</span><span>'+t('w')+', '+unit()+'</span><span>'+t('t')+'</span><span>'+t('d')+'</span><span>'+t('ok')+'</span></div>'+
+    e.sets.map((x,j)=>'<div class="set"><b>'+(j+1)+'</b>'+['w','t','d'].map(f=>'<input inputmode="decimal" data-i="'+i+'" data-j="'+j+'" data-f="'+f+'" value="'+esc(x[f])+'" aria-label="'+t(f)+', '+t('set')+' '+(j+1)+'">').join('')+
+    '<button class="plate '+state(x)+'" data-a="ok" data-i="'+i+'" data-j="'+j+'" aria-label="'+t('ok')+', '+t('set')+' '+(j+1)+'" aria-pressed="'+!!x.ok+'">'+mark(x)+'</button></div>').join('')+
+    '<div class="row" style="margin-top:12px"><button data-a="plus" data-i="'+i+'">'+t('plus')+'</button><button data-a="minus" data-i="'+i+'"'+(e.sets.length<2?' disabled':'')+'>'+t('minus')+'</button></div></section>'}).join('')+
+  (!d.ex.length&&before().length?'<p><button data-a="copy">'+t('copy')+'</button></p>':'')+
+  '<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" list="names" required maxlength="60" autocomplete="off"></label>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps)+field('w',t('w')+', '+unit(),'','decimal')+'<button class="primary wide">'+t('add')+'</button></form><datalist id="names">'+[...names].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></section>'+
+  '<label>'+t('note')+'<textarea id="note" rows="3" maxlength="2000">'+esc(d.note)+'</textarea></label>';
+  summary();
+}
+function clean(src){
+  const out={},s=v=>String(v??'').slice(0,12);
+  for(const[k,v]of Object.entries(src||{})){
+    if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v?.ex))continue;
+    out[k]={u:Date.now(),note:String(v.note||'').slice(0,2000),ex:v.ex.filter(e=>e&&Array.isArray(e.sets)&&e.sets.length).map(e=>({name:String(e.name||'').slice(0,60),sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),ok:!!x?.ok}))}))};
+  }
+  return out;
+}
+async function exportData(){
+  const data=JSON.stringify({app:'RepUp',v:1,days},null,1),filename='repup-'+iso(new Date())+'.json';
+  try{
+    if(dl)await dl.save({filename,data});
+    else if(hosted)throw 0;
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    msg='';
+  }catch(e){msg=t('expFail')}
+  render();
+}
+['Day','Hist','Set'].forEach((n,i)=>$('tab'+n).onclick=()=>{view=['day','hist','cfg'][i];msg='';render()});
+$('app').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;
+  if(a==='export')return exportData();
+  if(a==='install'){prompt_?.prompt();prompt_=null;return}
+  if((a==='del'||a==='wipe')&&!b.dataset.sure){const old=b.textContent;b.dataset.sure=1;b.textContent=t('sure');b.classList.add('fail');setTimeout(()=>{delete b.dataset.sure;b.textContent=old;b.classList.remove('fail')},3000);return}
+  if(a==='prev'||a==='next'){const x=parse(date);x.setDate(x.getDate()+(a==='next'?1:-1));date=iso(x)}
+  else if(a==='today')date=iso(new Date());
+  else if(a==='open'){date=b.dataset.k;view='day'}
+  else if(a==='wipe'){Object.keys(days).forEach(k=>{days[k]={ex:[],note:'',u:Date.now()};save(k)})}
+  else{
+    const prev=before()[0],d=edit();
+    if(a==='del')d.ex.splice(i,1);
+    if(a==='copy')d.ex=days[prev].ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',ok:false}))}));
+    if(a==='plus'){const x=d.ex[i].sets.at(-1);d.ex[i].sets.push({w:x.w,t:x.t,d:'',ok:false})}
+    if(a==='minus')d.ex[i].sets.pop();
+    if(a==='ok'){const x=d.ex[i].sets[j];x.ok=!x.ok;if(x.ok&&x.d==='')x.d=x.t}
+    save();
+  }
+  const y=scrollY;render();scrollTo(0,y);
+});
+$('app').addEventListener('input',ev=>{
+  const el=ev.target;
+  if(el.id==='note'){edit().note=el.value;save()}
+  else if(el.dataset.f){
+    const x=edit().ex[el.dataset.i].sets[el.dataset.j];x[el.dataset.f]=el.value;
+    if(el.dataset.f==='d')x.ok=el.value!=='';
+    const p=el.parentNode.querySelector('.plate');p.className='plate '+state(x);p.textContent=mark(x);p.setAttribute('aria-pressed',x.ok);
+    save();summary();
+  }
+});
+$('app').addEventListener('change',async ev=>{
+  const el=ev.target,k=el.dataset.s;
+  if(el.id==='date'&&el.value){date=el.value;render()}
+  else if(k){cfg[k]=['lang','sets','reps'].includes(k)?+el.value:el.value;write(SKEY,cfg);theme();render()}
+  else if(el.id==='file'&&el.files[0]){
+    try{const got=clean(JSON.parse(await el.files[0].text()).days),keys=Object.keys(got);if(!keys.length)throw 0;
+      keys.forEach(k=>{days[k]=got[k];save(k)});msg=t('imported')+': '+keys.length}
+    catch(e){msg=t('bad')}
+    render();
+  }
+});
+$('app').addEventListener('submit',ev=>{
+  ev.preventDefault();const f=ev.target.elements,val=n=>f.namedItem(n).value,name=val('name').trim();if(!name)return;
+  const n=Math.min(20,Math.max(1,Math.round(num(val('n')))));
+  edit().ex.push({name,sets:Array.from({length:n},()=>({w:val('w'),t:val('t'),d:'',ok:false}))});
+  save();render();
+});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;if(view==='cfg')render()});
+theme();render();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+if(!hosted&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{
+  try{
+    if(!window.claude?.use)return;
+    claude.use('downloads').then(x=>dl=x);
+    const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    const id=user&&await user.id();if(!db||!id)return;
+    const col=db.collection('data/users/'+id),snap=await col.limit(1000).get(),seen={};
+    snap.docs.forEach(s=>{if(!s.id.startsWith('d-'))return;const k=s.id.slice(2),v=JSON.parse(JSON.stringify(s.data()));seen[k]=v.u;if(!days[k]||v.u>days[k].u)days[k]=v});
+    remote=col;Object.keys(days).forEach(k=>{if(!(seen[k]>=days[k].u))dirty.add(k)});
+    write(KEY,days);setStatus('saved');
+    if(!document.activeElement.matches('input,textarea,select'))render();
+    flush();
+  }catch(e){setStatus('fail')}
+})();
+</script>
+</body>
+</html>

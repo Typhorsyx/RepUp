@@ -48,6 +48,7 @@ form .wide{grid-column:1/-1}
 label{font-size:14px;color:var(--mute)}
 .day{width:100%;text-align:left;margin-bottom:8px;padding:12px}
 select{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}.tabs #tabSet{flex:0 0 56px;font-size:20px}.stack{display:grid;gap:10px}.stack p{margin:0}
+.ttl{font:700 21px/1.2 "Sofia Sans Condensed","Arial Narrow",sans-serif;color:var(--blue);margin:0 0 8px}.edbtn{white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -75,6 +76,11 @@ imported:['Імпортовано днів','Days imported','Импортиро�
 expFail:['Файл не збережено.','The file was not saved.','Файл не сохранён.'],wipe:['Видалити всі дані','Delete all data','Удалить все данные'],
 install:['Встановити додаток','Install app','Установить приложение'],hint:['Android: меню Chrome → «Встановити додаток». iPhone: Safari → «Поділитися» → «На початковий екран».','Android: Chrome menu → Install app. iPhone: Safari → Share → Add to Home Screen.','Android: меню Chrome → «Установить приложение». iPhone: Safari → «Поделиться» → «На экран Домой».'],
 local:['Зберігається на цьому пристрої','Saved on this device','Хранится на этом устройстве'],saved:['Збережено у вашому акаунті','Saved to your account','Сохранено в вашем аккаунте'],fail:['Синхронізація недоступна. Дані є на цьому пристрої.','Sync unavailable. Data is on this device.','Синхронизация недоступна. Данные есть на этом устройстве.']};
+Object.assign(T,{editB:['Редагувати','Edit','Редактировать'],fin:['Готово','Done','Готово'],ttl:['Назва тренування','Workout title','Название тренировки'],kind:['Тип','Type','Тип'],style:['Стиль','Style','Стиль'],
+custom:['Своє…','Custom…','Своё…'],customPh:['Своя назва','Your text','Своё название'],planned:['План','Planned','План'],cpTo:['Скопіювати це тренування на дату','Copy this workout to date','Скопировать эту тренировку на дату'],cp:['Скопіювати','Copy','Скопировать'],copied:['Скопійовано на','Copied to','Скопировано на'],
+hintEdit:['Натисніть «✎ Редагувати», щоб скласти тренування.','Tap “✎ Edit” to build the workout.','Нажмите «✎ Редактировать», чтобы составить тренировку.']});
+const KINDS={snatch:['Ривок','Snatch','Рывок'],cj:['Поштовх','Clean & jerk','Толчок'],combo:['Комбінована','Combined','Комбинированная'],intro:['Вхідна (після перерви)','Re-entry (after a break)','Вводная (после перерыва)']};
+const STY={classic:['Класична','Classic','Классическая'],light:['Легка','Light','Лёгкая'],heavy:['Важка','Heavy','Тяжёлая'],tech:['Технічна','Technique','Техническая'],rec:['Відновлювальна','Recovery','Восстановительная']};
 const EX=[['Ривок','Snatch','Рывок'],['Поштовх','Clean and jerk','Толчок'],['Взяття на груди','Clean','Взятие на грудь'],['Поштовх від грудей','Jerk','Толчок от груди'],['Ривкова тяга','Snatch pull','Рывковая тяга'],['Поштовхова тяга','Clean pull','Толчковая тяга'],['Присідання на спині','Back squat','Приседания на спине'],['Присідання на грудях','Front squat','Приседания на груди'],['Станова тяга','Deadlift','Становая тяга'],['Жим стоячи','Overhead press','Жим стоя'],['Жим лежачи','Bench press','Жим лёжа'],['Підтягування','Pull-ups','Подтягивания'],['Віджимання','Push-ups','Отжимания'],['Прес','Abs','Пресс']];
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -86,9 +92,17 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const num=v=>Math.max(0,parseFloat(String(v).replace(',','.'))||0);
-let days=read(KEY),date=iso(new Date()),view='day',remote=null,timer,busy=false,status='local',msg='',dl=null,prompt_=null;
+let days=read(KEY),date=iso(new Date()),view='day',remote=null,timer,busy=false,status='local',msg='',dl=null,prompt_=null,editing=false;
 const dirty=new Set();
 const day=()=>days[date]||{ex:[],note:'',u:0};
+const titleStr=d=>{const p=d.tp||{},f=(v,c,m)=>v==='custom'?String(c||'').trim():m[v]?m[v][cfg.lang]:'';return[f(p.k,p.ck,KINDS),f(p.s,p.cs,STY)].filter(Boolean).join('. ')};
+const cleanTp=p=>{p=p||{};const ok=(v,m)=>v==='custom'||Object.hasOwn(m,v)?v:'';return{k:ok(p.k,KINDS),s:ok(p.s,STY),ck:String(p.ck||'').slice(0,30),cs:String(p.cs||'').slice(0,30)}};
+const sel=(f,map,cur)=>'<select data-tp="'+f+'"><option value="">—</option>'+Object.entries(map).map(([k,n])=>'<option value="'+k+'"'+(cur===k?' selected':'')+'>'+n[cfg.lang]+'</option>').join('')+'<option value="custom"'+(cur==='custom'?' selected':'')+'>'+t('custom')+'</option></select>';
+const cin=(f,v)=>'<input data-tc="'+f+'" maxlength="30" placeholder="'+t('customPh')+'" value="'+esc(v)+'">';
+function titleEdit(d){const p=d.tp||{};return '<section class="card stack"><h2>'+t('ttl')+'</h2><label>'+t('kind')+sel('k',KINDS,p.k)+'</label>'+(p.k==='custom'?cin('k',p.ck):'')+'<label>'+t('style')+sel('s',STY,p.s)+'</label>'+(p.s==='custom'?cin('s',p.cs):'')+'</section>'}
+function cpBlock(d){const n=parse(date);n.setDate(n.getDate()+1);return d.ex.length?'<section class="card stack"><label>'+t('cpTo')+'<input type="date" id="cpDate" value="'+iso(n)+'"></label><button data-a="cp">'+t('cp')+'</button><p role="status">'+esc(msg)+'</p></section>':''}
+function copyTo(){const to=$('cpDate').value,src=day();if(!to||to===date)return;const dst=days[to]||(days[to]={ex:[],note:'',u:0});dst.u=Date.now();if(!dst.tp&&src.tp)dst.tp={...src.tp};
+  dst.ex.push(...src.ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',ok:false}))})));save(to);msg=t('copied')+': '+parse(to).toLocaleDateString(loc());render()}
 function edit(){const d=days[date]||(days[date]=day());d.u=Date.now();return d}
 function save(k=date){write(KEY,days);dirty.add(k);clearTimeout(timer);timer=setTimeout(flush,700)}
 function setStatus(k){status=k;if($('status'))$('status').textContent=t(k)}
@@ -123,29 +137,30 @@ function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
   opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+
   '<section class="card stack"><h2>'+t('data')+'</h2><small id="status">'+t(status)+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.2</small>';
+  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.3</small>';
 }
 function render(){
   root.lang=['uk','en','ru'][cfg.lang];
   [['tabDay','day'],['tabHist','hist'],['tabSet','cfg']].forEach(([id,v])=>{$(id).setAttribute('aria-pressed',view===v);if(v!=='cfg')$(id).textContent=t(v);else $(id).setAttribute('aria-label',t(v))});
   if(view==='cfg'){$('app').innerHTML=settings();return}
   if(view==='hist'){
-    const keys=Object.keys(days).filter(k=>days[k].ex.length||days[k].note).sort().reverse();
-    $('app').innerHTML=keys.map(k=>{const s=stats(days[k]);return '<button class="day" data-a="open" data-k="'+esc(k)+'"><h2>'+esc(parse(k).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'long',year:'numeric'}))+'</h2>'+esc(days[k].ex.map(e=>e.name).join(', ')||days[k].note)+'<br><small>'+t('sets')+' '+s.done+'/'+s.all+', '+t('reps')+' '+s.reps+', '+t('ton')+' '+Math.round(s.kg)+' '+unit()+'</small></button>'}).join('')||'<p>'+t('empty')+'</p>';
+    const keys=Object.keys(days).filter(k=>days[k].ex.length||days[k].note||titleStr(days[k])).sort().reverse();
+    $('app').innerHTML=keys.map(k=>{const s=stats(days[k]);return '<button class="day" data-a="open" data-k="'+esc(k)+'"><h2>'+esc(parse(k).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'long',year:'numeric'}))+'</h2>'+(titleStr(days[k])?'<b>'+esc(titleStr(days[k]))+'</b><br>':'')+esc(days[k].ex.map(e=>e.name).join(', ')||days[k].note)+'<br><small>'+(k>iso(new Date())?t('planned')+' · ':'')+t('sets')+' '+s.done+'/'+s.all+', '+t('reps')+' '+s.reps+', '+t('ton')+' '+Math.round(s.kg)+' '+unit()+'</small></button>'}).join('')||'<p>'+t('empty')+'</p>';
     return;
   }
   const d=day(),names=new Set(EX.map(e=>e[cfg.lang]));
   Object.values(days).forEach(x=>x.ex.forEach(e=>names.add(e.name)));
   const field=(n,l,v,m='numeric')=>'<label>'+l+'<input name="'+n+'" inputmode="'+m+'" value="'+v+'"></label>';
   $('app').innerHTML='<div class="row between"><button data-a="prev" aria-label="'+t('prev')+'">‹</button><input type="date" id="date" aria-label="'+t('date')+'" value="'+date+'"><button data-a="next" aria-label="'+t('next')+'">›</button><button data-a="today">'+t('today')+'</button></div>'+
-  '<h2 style="margin-top:12px">'+parse(date).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})+'</h2><div id="sum"></div>'+
-  d.ex.map((e,i)=>{const l=last(e.name);return '<section class="card"><div class="row between"><h2>'+esc(e.name)+'</h2><button data-a="del" data-i="'+i+'">'+t('del')+'</button></div>'+(l?'<small>'+esc(l)+'</small>':'')+
+  '<div class="row between" style="margin-top:12px"><h2>'+parse(date).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})+'</h2><button data-a="edit" class="edbtn'+(editing?' primary':'')+'" aria-pressed="'+editing+'">'+(editing?t('fin'):'✎ '+t('editB'))+'</button></div>'+
+  (editing?titleEdit(d):titleStr(d)?'<p class="ttl">'+esc(titleStr(d))+'</p>':'')+'<div id="sum"></div>'+
+  d.ex.map((e,i)=>{const l=last(e.name);return '<section class="card"><div class="row between"><h2>'+esc(e.name)+'</h2>'+(editing?'<button data-a="del" data-i="'+i+'">'+t('del')+'</button>':'')+'</div>'+(l?'<small>'+esc(l)+'</small>':'')+
     '<div class="set head"><span>№</span><span>'+t('w')+', '+unit()+'</span><span>'+t('t')+'</span><span>'+t('d')+'</span><span>'+t('ok')+'</span></div>'+
     e.sets.map((x,j)=>'<div class="set"><b>'+(j+1)+'</b>'+['w','t','d'].map(f=>'<input inputmode="decimal" data-i="'+i+'" data-j="'+j+'" data-f="'+f+'" value="'+esc(x[f])+'" aria-label="'+t(f)+', '+t('set')+' '+(j+1)+'">').join('')+
     '<button class="plate '+state(x)+'" data-a="ok" data-i="'+i+'" data-j="'+j+'" aria-label="'+t('ok')+', '+t('set')+' '+(j+1)+'" aria-pressed="'+!!x.ok+'">'+mark(x)+'</button></div>').join('')+
-    '<div class="row" style="margin-top:12px"><button data-a="plus" data-i="'+i+'">'+t('plus')+'</button><button data-a="minus" data-i="'+i+'"'+(e.sets.length<2?' disabled':'')+'>'+t('minus')+'</button></div></section>'}).join('')+
+    (editing?'<div class="row" style="margin-top:12px"><button data-a="plus" data-i="'+i+'">'+t('plus')+'</button><button data-a="minus" data-i="'+i+'"'+(e.sets.length<2?' disabled':'')+'>'+t('minus')+'</button></div>':'')+'</section>'}).join('')+
   (!d.ex.length&&before().length?'<p><button data-a="copy">'+t('copy')+'</button></p>':'')+
-  '<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" list="names" required maxlength="60" autocomplete="off"></label>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps)+field('w',t('w')+', '+unit(),'','decimal')+'<button class="primary wide">'+t('add')+'</button></form><datalist id="names">'+[...names].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></section>'+
+  (!d.ex.length&&!editing?'<p><small>'+t('hintEdit')+'</small></p>':'')+(editing?cpBlock(d)+'<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" list="names" required maxlength="60" autocomplete="off"></label>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps)+field('w',t('w')+', '+unit(),'','decimal')+'<button class="primary wide">'+t('add')+'</button></form><datalist id="names">'+[...names].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></section>':'')+
   '<label>'+t('note')+'<textarea id="note" rows="3" maxlength="2000">'+esc(d.note)+'</textarea></label>';
   summary();
 }
@@ -153,7 +168,7 @@ function clean(src){
   const out={},s=v=>String(v??'').slice(0,12);
   for(const[k,v]of Object.entries(src||{})){
     if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v?.ex))continue;
-    out[k]={u:Date.now(),note:String(v.note||'').slice(0,2000),ex:v.ex.filter(e=>e&&Array.isArray(e.sets)&&e.sets.length).map(e=>({name:String(e.name||'').slice(0,60),sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),ok:!!x?.ok}))}))};
+    out[k]={u:Date.now(),tp:cleanTp(v.tp),note:String(v.note||'').slice(0,2000),ex:v.ex.filter(e=>e&&Array.isArray(e.sets)&&e.sets.length).map(e=>({name:String(e.name||'').slice(0,60),sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),ok:!!x?.ok}))}))};
   }
   return out;
 }
@@ -171,6 +186,7 @@ async function exportData(){
 $('app').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;
+  if(a!=='cp')msg='';if(a==='edit'){editing=!editing;render();return}if(a==='cp')return copyTo();
   if(a==='export')return exportData();
   if(a==='install'){prompt_?.prompt();prompt_=null;return}
   if((a==='del'||a==='wipe')&&!b.dataset.sure){const old=b.textContent;b.dataset.sure=1;b.textContent=t('sure');b.classList.add('fail');setTimeout(()=>{delete b.dataset.sure;b.textContent=old;b.classList.remove('fail')},3000);return}
@@ -181,7 +197,7 @@ $('app').addEventListener('click',ev=>{
   else{
     const prev=before()[0],d=edit();
     if(a==='del')d.ex.splice(i,1);
-    if(a==='copy')d.ex=days[prev].ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',ok:false}))}));
+    if(a==='copy'){if(!d.tp&&days[prev].tp)d.tp={...days[prev].tp};d.ex=days[prev].ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',ok:false}))}))}
     if(a==='plus'){const x=d.ex[i].sets.at(-1);d.ex[i].sets.push({w:x.w,t:x.t,d:'',ok:false})}
     if(a==='minus')d.ex[i].sets.pop();
     if(a==='ok'){const x=d.ex[i].sets[j];x.ok=!x.ok;if(x.ok&&x.d==='')x.d=x.t}
@@ -192,6 +208,7 @@ $('app').addEventListener('click',ev=>{
 $('app').addEventListener('input',ev=>{
   const el=ev.target;
   if(el.id==='note'){edit().note=el.value;save()}
+  else if(el.dataset.tc){const d=edit();d.tp=d.tp||{};d.tp['c'+el.dataset.tc]=el.value.slice(0,30);save()}
   else if(el.dataset.f){
     const x=edit().ex[el.dataset.i].sets[el.dataset.j];x[el.dataset.f]=el.value;
     if(el.dataset.f==='d')x.ok=el.value!=='';
@@ -201,7 +218,8 @@ $('app').addEventListener('input',ev=>{
 });
 $('app').addEventListener('change',async ev=>{
   const el=ev.target,k=el.dataset.s;
-  if(el.id==='date'&&el.value){date=el.value;render()}
+  if(el.id==='date'&&el.value){date=el.value;msg='';render()}
+  else if(el.dataset.tp){const d=edit();d.tp=d.tp||{};d.tp[el.dataset.tp]=el.value;save();render()}
   else if(k){cfg[k]=['lang','sets','reps'].includes(k)?+el.value:el.value;write(SKEY,cfg);theme();render()}
   else if(el.id==='file'&&el.files[0]){
     try{const got=clean(JSON.parse(await el.files[0].text()).days),keys=Object.keys(got);if(!keys.length)throw 0;

@@ -56,7 +56,7 @@ form{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 form .wide{grid-column:1/-1}
 label{font-size:14px;color:var(--mute)}
 .day{width:100%;text-align:left;margin-bottom:8px;padding:12px}
-select{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}.tabs #tabSet{flex:0 0 56px;font-size:20px}.stack{display:grid;gap:10px}.stack p{margin:0}
+select{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}.tabs #tabSet,.tabs #tabFr{flex:0 0 56px;font-size:20px}.stack{display:grid;gap:10px}.stack p{margin:0}
 .card.cur{box-shadow:0 0 0 2px var(--blue),0 0 14px color-mix(in srgb,var(--blue) 35%,transparent)}
 .card.cur h2:before{content:"▶ ";color:var(--blue);font-size:.8em}
 .card.fin{opacity:.62}.card.fin h2:before{content:"✓ ";color:var(--green)}
@@ -68,13 +68,13 @@ select{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px sol
 <body>
 <main>
 <h1>RepUp</h1>
-<div class="row tabs"><button id="tabDay"></button><button id="tabHist"></button><button id="tabSet">⚙</button></div>
+<div class="row tabs"><button id="tabDay"></button><button id="tabHist"></button><button id="tabSet">⚙</button><button id="tabFr">👥</button></div>
 <div id="app"></div>
 </main>
 <script>
 const KEY='workout-days',SKEY='repup-settings',root=document.documentElement,hosted=!!window.claude,hostTheme=root.getAttribute('data-theme');
 // кожен рядок: [укр, eng, рус]
-const T={day:['Тренування','Workout','Тренировка'],hist:['Історія','History','История'],cfg:['Налаштування','Settings','Настройки'],
+const T={fr:['Друзі','Friends','Друзья'],day:['Тренування','Workout','Тренировка'],hist:['Історія','History','История'],cfg:['Налаштування','Settings','Настройки'],
 sets:['підходи','sets','подходы'],reps:['повтори (КПШ)','total reps','повторы (КПШ)'],ton:['тоннаж','volume','тоннаж'],
 last:['Минулого разу','Last time','В прошлый раз'],empty:['Тут з’являться ваші тренування.','Your workouts will appear here.','Здесь появятся ваши тренировки.'],
 prev:['Попередній день','Previous day','Предыдущий день'],next:['Наступний день','Next day','Следующий день'],date:['Дата','Date','Дата'],today:['Сьогодні','Today','Сегодня'],
@@ -200,11 +200,13 @@ function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
   opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+legend()+
   '<section class="card stack"><h2>'+t('data')+'</h2><small id="status">'+t(status)+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.5</small>';
+  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.6</small>';
 }
 function render(){
   root.lang=['uk','en','ru'][cfg.lang];
-  [['tabDay','day'],['tabHist','hist'],['tabSet','cfg']].forEach(([id,v])=>{$(id).setAttribute('aria-pressed',view===v);if(v!=='cfg')$(id).textContent=t(v);else $(id).setAttribute('aria-label',t(v))});
+  [['tabDay','day'],['tabHist','hist'],['tabSet','cfg'],['tabFr','fr']].forEach(([id,v])=>{$(id).setAttribute('aria-pressed',view===v);if(v!=='cfg'&&v!=='fr')$(id).textContent=t(v);else $(id).setAttribute('aria-label',t(v))});
+  $('app').dataset.v=view;
+  if(view==='fr'){const A=window.RepUpAccounts;if(A)A.show($('app'),cfg.lang);else $('app').textContent=['Модуль акаунтів не завантажено. Перевірте інтернет і оновіть сторінку.', 'Accounts module not loaded. Check your connection and reload.', 'Модуль аккаунтов не загружен. Проверьте интернет и обновите страницу.'][cfg.lang];return}
   if(view==='cfg'){$('app').innerHTML=settings();return}
   if(view==='hist'){
     const keys=Object.keys(days).filter(k=>days[k].ex.length||days[k].note||titleStr(days[k])).sort().reverse();
@@ -248,7 +250,7 @@ async function exportData(){
   }catch(e){msg=t('expFail')}
   render();
 }
-['Day','Hist','Set'].forEach((n,i)=>$('tab'+n).onclick=()=>{view=['day','hist','cfg'][i];msg='';render()});
+['Day','Hist','Set','Fr'].forEach((n,i)=>$('tab'+n).onclick=()=>{view=['day','hist','cfg','fr'][i];msg='';render()});
 $('app').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;let pc=-2;
@@ -324,5 +326,6 @@ if(!hosted&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js
   }catch(e){setStatus('fail')}
 })();
 </script>
+<script type="module" src="accounts.js"></script>
 </body>
 </html>

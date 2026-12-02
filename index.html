@@ -57,6 +57,11 @@ form .wide{grid-column:1/-1}
 label{font-size:14px;color:var(--mute)}
 .day{width:100%;text-align:left;margin-bottom:8px;padding:12px}
 select{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}.tabs #tabSet{flex:0 0 56px;font-size:20px}.stack{display:grid;gap:10px}.stack p{margin:0}
+.card.cur{box-shadow:0 0 0 2px var(--blue),0 0 14px color-mix(in srgb,var(--blue) 35%,transparent)}
+.card.cur h2:before{content:"▶ ";color:var(--blue);font-size:.8em}
+.card.fin{opacity:.62}.card.fin h2:before{content:"✓ ";color:var(--green)}
+.card.skp{opacity:.55}.card.skp h2{text-decoration:line-through;text-decoration-thickness:2px}
+.acts{display:flex;gap:6px;flex:none}.exb{min-width:40px;padding:8px}
 .ttl{font:700 21px/1.2 "Sofia Sans Condensed","Arial Narrow",sans-serif;color:var(--blue);margin:0 0 8px}.edbtn{white-space:nowrap;flex:none}
 </style>
 </head>
@@ -87,6 +92,7 @@ install:['Встановити додаток','Install app','Установит
 local:['Зберігається на цьому пристрої','Saved on this device','Хранится на этом устройстве'],saved:['Збережено у вашому акаунті','Saved to your account','Сохранено в вашем аккаунте'],fail:['Синхронізація недоступна. Дані є на цьому пристрої.','Sync unavailable. Data is on this device.','Синхронизация недоступна. Данные есть на этом устройстве.']};
 Object.assign(T,{editB:['Редагувати','Edit','Редактировать'],fin:['Готово','Done','Готово'],ttl:['Назва тренування','Workout title','Название тренировки'],kind:['Тип','Type','Тип'],style:['Стиль','Style','Стиль'],
 custom:['Своє…','Custom…','Своё…'],customPh:['Своя назва','Your text','Своё название'],planned:['План','Planned','План'],cpTo:['Скопіювати це тренування на дату','Copy this workout to date','Скопировать эту тренировку на дату'],cp:['Скопіювати','Copy','Скопировать'],copied:['Скопійовано на','Copied to','Скопировано на'],
+mkCur:['Зробити поточною','Make current','Сделать текущим'],skip:['Пропустити сьогодні','Skip today','Пропустить сегодня'],unskip:['Повернути вправу','Restore exercise','Вернуть упражнение'],skipped:['Пропущено сьогодні','Skipped today','Пропущено сегодня'],
 hintEdit:['Натисніть «✎ Редагувати», щоб скласти тренування.','Tap “✎ Edit” to build the workout.','Нажмите «✎ Редактировать», чтобы составить тренировку.']});
 Object.assign(T,{leg:['Кольори підходів','Set colors','Цвета подходов'],
 lg_fail:['0 повторів','0 reps','0 повторов'],lg_low:['менше половини плану','under half of the plan','меньше половины плана'],lg_half:['рівно половина плану','exactly half of the plan','ровно половина плана'],
@@ -129,7 +135,7 @@ function theme(){
   v?root.setAttribute('data-theme',v):root.removeAttribute('data-theme');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim());
 }
-function stats(d){const s={all:0,done:0,reps:0,kg:0};d.ex.forEach(e=>e.sets.forEach(x=>{s.all++;if(x.ok){s.done++;s.reps+=num(x.d);s.kg+=num(x.d)*num(x.w)}}));return s}
+function stats(d){const s={all:0,done:0,reps:0,kg:0};d.ex.forEach(e=>e.skip||e.sets.forEach(x=>{s.all++;if(x.ok){s.done++;s.reps+=num(x.d);s.kg+=num(x.d)*num(x.w)}}));return s}
 const state=x=>{if(!x.ok)return'';const d=num(x.d),p=num(x.t);if(d===0)return'fail';if(!p||d===p)return'full';if(d>p)return'over';if(d*2<p)return'low';if(d*2===p)return'half';return'mid'};
 const mark=x=>({'':'',fail:'✕',low:'<½',half:'½',mid:'>½',full:'✓',over:'+'})[state(x)];
 const legend=()=>'<section class="card stack"><h2>'+t('leg')+'</h2><div class="legend">'+['fail','low','half','mid','full','over'].map(s=>'<div class="row"><span class="dot '+s+'"></span><small>'+t('lg_'+s)+'</small></div>').join('')+'</div></section>';
@@ -174,9 +180,12 @@ function updateSug(){
   const box=$('sug'),inp=document.querySelector('#add [name=name]');if(!box||!inp)return;
   box.innerHTML=suggest(inp.value).map(n=>'<button type="button" data-a="pick" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('');
 }
+const isDone=e=>e.sets.every(x=>x.ok);
+function curIdx(d){const c=d.cur;if(Number.isInteger(c)&&d.ex[c]&&!d.ex[c].skip&&!isDone(d.ex[c]))return c;return d.ex.findIndex(e=>!e.skip&&!isDone(e))}
+function paint(){const d=day(),c=curIdx(d);document.querySelectorAll('[data-card]').forEach(el=>{const i=+el.dataset.card,e=d.ex[i];if(!e)return;el.classList.toggle('cur',i===c);el.classList.toggle('fin',!e.skip&&isDone(e)&&i!==c);const b=el.querySelector('[data-a=cur]');if(b)b.hidden=i===c})}
 function summary(){
   const d=day(),s=stats(d);
-  $('sum').innerHTML='<div class="bar" role="img" aria-label="'+s.done+'/'+s.all+'">'+d.ex.flatMap(e=>e.sets).map(x=>'<i class="'+state(x)+'"></i>').join('')+'</div><div class="stats">'+
+  $('sum').innerHTML='<div class="bar" role="img" aria-label="'+s.done+'/'+s.all+'">'+d.ex.filter(e=>!e.skip).flatMap(e=>e.sets).map(x=>'<i class="'+state(x)+'"></i>').join('')+'</div><div class="stats">'+
   [[s.done+'/'+s.all,t('sets')],[s.reps,t('reps')],[Math.round(s.kg).toLocaleString(loc()),t('ton')+', '+unit()]].map(a=>'<div><div class="num">'+a[0]+'</div><small>'+a[1]+'</small></div>').join('')+'</div>';
 }
 const before=()=>Object.keys(days).filter(k=>k<date&&days[k].ex.length).sort().reverse();
@@ -191,7 +200,7 @@ function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
   opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+legend()+
   '<section class="card stack"><h2>'+t('data')+'</h2><small id="status">'+t(status)+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.4</small>';
+  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.5</small>';
 }
 function render(){
   root.lang=['uk','en','ru'][cfg.lang];
@@ -207,7 +216,10 @@ function render(){
   $('app').innerHTML='<div class="row between"><button data-a="prev" aria-label="'+t('prev')+'">‹</button><input type="date" id="date" aria-label="'+t('date')+'" value="'+date+'"><button data-a="next" aria-label="'+t('next')+'">›</button><button data-a="today">'+t('today')+'</button></div>'+
   '<div class="row between" style="margin-top:12px"><h2>'+parse(date).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})+'</h2><button data-a="edit" class="edbtn'+(editing?' primary':'')+'" aria-pressed="'+editing+'">'+(editing?t('fin'):'✎ '+t('editB'))+'</button></div>'+
   (editing?titleEdit(d):titleStr(d)?'<p class="ttl">'+esc(titleStr(d))+'</p>':'')+'<div id="sum"></div>'+
-  d.ex.map((e,i)=>{const l=last(e.name);return '<section class="card"><div class="row between"><h2>'+esc(e.name)+'</h2>'+(editing?'<button data-a="del" data-i="'+i+'">'+t('del')+'</button>':'')+'</div>'+(l?'<small>'+esc(l)+'</small>':'')+
+  d.ex.map((e,i)=>{const l=last(e.name),c=curIdx(d)===i,cls=e.skip?'skp':c?'cur':isDone(e)?'fin':'';
+    const acts='<div class="acts">'+(e.skip?'':'<button class="exb" data-a="cur" data-i="'+i+'" title="'+t('mkCur')+'" aria-label="'+t('mkCur')+'"'+(c?' hidden':'')+'>▶</button><button class="exb" data-a="skip" data-i="'+i+'" title="'+t('skip')+'" aria-label="'+t('skip')+'">⊘</button>')+(editing?'<button data-a="del" data-i="'+i+'">'+t('del')+'</button>':'')+'</div>';
+    if(e.skip)return '<section class="card skp" data-card="'+i+'"><div class="row between"><h2>'+esc(e.name)+'</h2>'+acts+'</div><div class="row between" style="margin-top:6px"><small>'+t('skipped')+'</small><button data-a="skip" data-i="'+i+'">'+t('unskip')+'</button></div></section>';
+    return '<section class="card '+cls+'" data-card="'+i+'"><div class="row between"><h2>'+esc(e.name)+'</h2>'+acts+'</div>'+(l?'<small>'+esc(l)+'</small>':'')+
     '<div class="set head"><span>№</span><span>'+t('w')+', '+unit()+'</span><span>'+t('t')+'</span><span>'+t('d')+'</span><span>'+t('ok')+'</span></div>'+
     e.sets.map((x,j)=>'<div class="set"><b>'+(j+1)+'</b>'+['w','t','d'].map(f=>'<input inputmode="decimal" data-i="'+i+'" data-j="'+j+'" data-f="'+f+'" value="'+esc(x[f])+'" aria-label="'+t(f)+', '+t('set')+' '+(j+1)+'">').join('')+
     '<button class="plate '+state(x)+'" data-a="ok" data-i="'+i+'" data-j="'+j+'" aria-label="'+t('ok')+', '+t('set')+' '+(j+1)+'" aria-pressed="'+!!x.ok+'">'+mark(x)+'</button></div>').join('')+
@@ -215,13 +227,14 @@ function render(){
   (!d.ex.length&&before().length?'<p><button data-a="copy">'+t('copy')+'</button></p>':'')+
   (!d.ex.length&&!editing?'<p><small>'+t('hintEdit')+'</small></p>':'')+(editing?cpBlock(d)+'<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" required maxlength="60" autocomplete="off"></label><div class="wide chips" id="sug"></div>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps)+field('w',t('w')+', '+unit(),'','decimal')+'<button class="primary wide">'+t('add')+'</button></form></section>':'')+
   '<label>'+t('note')+'<textarea id="note" rows="3" maxlength="2000">'+esc(d.note)+'</textarea></label>';
-  summary();updateSug();
+  summary();paint();updateSug();
 }
 function clean(src){
   const out={},s=v=>String(v??'').slice(0,12);
   for(const[k,v]of Object.entries(src||{})){
     if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v?.ex))continue;
-    out[k]={u:Date.now(),tp:cleanTp(v.tp),note:String(v.note||'').slice(0,2000),ex:v.ex.filter(e=>e&&Array.isArray(e.sets)&&e.sets.length).map(e=>({name:String(e.name||'').slice(0,60),sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),ok:!!x?.ok}))}))};
+    const cur=Number.isInteger(v.cur)&&v.cur>=0&&v.cur<v.ex.length?{cur:v.cur}:{};
+    out[k]={...cur,u:Date.now(),tp:cleanTp(v.tp),note:String(v.note||'').slice(0,2000),ex:v.ex.filter(e=>e&&Array.isArray(e.sets)&&e.sets.length).map(e=>({name:String(e.name||'').slice(0,60),skip:!!e.skip,sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),ok:!!x?.ok}))}))};
   }
   return out;
 }
@@ -238,7 +251,7 @@ async function exportData(){
 ['Day','Hist','Set'].forEach((n,i)=>$('tab'+n).onclick=()=>{view=['day','hist','cfg'][i];msg='';render()});
 $('app').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b)return;
-  const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;
+  const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;let pc=-2;
   if(a==='pick'){const inp=document.querySelector('#add [name=name]');inp.value=b.dataset.n;$('sug').innerHTML='';inp.focus();return}
   if(a!=='cp')msg='';if(a==='edit'){editing=!editing;render();return}if(a==='cp')return copyTo();
   if(a==='export')return exportData();
@@ -249,8 +262,10 @@ $('app').addEventListener('click',ev=>{
   else if(a==='open'){date=b.dataset.k;view='day'}
   else if(a==='wipe'){Object.keys(days).forEach(k=>{days[k]={ex:[],note:'',u:Date.now()};save(k)})}
   else{
-    const prev=before()[0],d=edit();
-    if(a==='del')d.ex.splice(i,1);
+    const prev=before()[0],d=edit();pc=curIdx(d);
+    if(a==='del'){d.ex.splice(i,1);if(d.cur===i)delete d.cur;else if(d.cur>i)d.cur--}
+    if(a==='cur')d.cur=i;
+    if(a==='skip'){const e=d.ex[i];e.skip=!e.skip;if(e.skip&&d.cur===i)delete d.cur}
     if(a==='copy'){if(!d.tp&&days[prev].tp)d.tp={...days[prev].tp};d.ex=days[prev].ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',ok:false}))}))}
     if(a==='plus'){const x=d.ex[i].sets.at(-1);d.ex[i].sets.push({w:x.w,t:x.t,d:'',ok:false})}
     if(a==='minus')d.ex[i].sets.pop();
@@ -258,6 +273,7 @@ $('app').addEventListener('click',ev=>{
     save();
   }
   const y=scrollY;render();scrollTo(0,y);
+  if(pc!==-2&&['ok','skip','cur'].includes(a)){const n=curIdx(day());if(n>=0&&n!==pc)document.querySelector('[data-card="'+n+'"]')?.scrollIntoView({block:'center',behavior:'smooth'})}
 });
 $('app').addEventListener('input',ev=>{
   const el=ev.target;
@@ -268,7 +284,7 @@ $('app').addEventListener('input',ev=>{
     const x=edit().ex[el.dataset.i].sets[el.dataset.j];x[el.dataset.f]=el.value;
     if(el.dataset.f==='d')x.ok=el.value!=='';
     const p=el.parentNode.querySelector('.plate');p.className='plate '+state(x);p.textContent=mark(x);p.setAttribute('aria-pressed',x.ok);
-    save();summary();
+    save();summary();paint();
   }
 });
 $('app').addEventListener('change',async ev=>{

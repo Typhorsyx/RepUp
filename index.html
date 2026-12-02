@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="RepUp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
 <style>
-:root{--bg:#e8ebee;--card:#fff;--ink:#17202a;--mute:#5c6975;--line:#cfd6dc;--blue:#1d5cbb;--green:#1f8a4c;--yellow:#e5ac12;--red:#cf352b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#e8ebee;--card:#fff;--ink:#17202a;--mute:#5c6975;--line:#cfd6dc;--blue:#1d5cbb;--green:#25c75a;--yellow:#ffd21f;--red:#f0392f;--orange:#ff8c1a;--lime:#9be21f;--purple:#b25cf5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161a;--card:#1d232a;--ink:#edf0f3;--mute:#9aa7b3;--line:#35404a;--blue:#6aa1f5;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#12161a;--card:#1d232a;--ink:#edf0f3;--mute:#9aa7b3;--line:#35404a;--blue:#6aa1f5;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -40,9 +40,18 @@ small{color:var(--mute);font-size:14px}
 .set input{text-align:center;font-size:18px}
 .head{color:var(--mute);font-size:13px}
 .plate{width:48px;height:48px;padding:0;border-radius:50%;border:4px solid var(--line);font-size:20px;font-weight:600}
-.full{background:var(--green)!important;border-color:var(--green);color:#fff}
-.part{background:var(--yellow)!important;border-color:var(--yellow);color:#17202a}
-.fail{background:var(--red)!important;border-color:var(--red);color:#fff}
+.fail,.low,.half,.mid,.full,.over{background:var(--c)!important;border-color:var(--c);color:#17202a;box-shadow:0 0 8px color-mix(in srgb,var(--c) 40%,transparent)}
+.fail{--c:var(--red);color:#fff}
+.low{--c:var(--orange)}
+.half{--c:var(--yellow)}
+.mid{--c:var(--lime)}
+.full{--c:var(--green)}
+.over{--c:var(--purple);color:#fff}
+.bar i.fail,.bar i.low,.bar i.half,.bar i.mid,.bar i.full,.bar i.over{box-shadow:0 0 5px color-mix(in srgb,var(--c) 40%,transparent)}
+.plate.low,.plate.mid{font-size:15px;letter-spacing:-1px}
+.dot{display:inline-block;width:20px;height:20px;border-radius:50%;flex:none}
+.legend{display:grid;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:36px;padding:4px 12px;border-radius:18px}
 form{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 form .wide{grid-column:1/-1}
 label{font-size:14px;color:var(--mute)}
@@ -79,6 +88,9 @@ local:['Зберігається на цьому пристрої','Saved on thi
 Object.assign(T,{editB:['Редагувати','Edit','Редактировать'],fin:['Готово','Done','Готово'],ttl:['Назва тренування','Workout title','Название тренировки'],kind:['Тип','Type','Тип'],style:['Стиль','Style','Стиль'],
 custom:['Своє…','Custom…','Своё…'],customPh:['Своя назва','Your text','Своё название'],planned:['План','Planned','План'],cpTo:['Скопіювати це тренування на дату','Copy this workout to date','Скопировать эту тренировку на дату'],cp:['Скопіювати','Copy','Скопировать'],copied:['Скопійовано на','Copied to','Скопировано на'],
 hintEdit:['Натисніть «✎ Редагувати», щоб скласти тренування.','Tap “✎ Edit” to build the workout.','Нажмите «✎ Редактировать», чтобы составить тренировку.']});
+Object.assign(T,{leg:['Кольори підходів','Set colors','Цвета подходов'],
+lg_fail:['0 повторів','0 reps','0 повторов'],lg_low:['менше половини плану','under half of the plan','меньше половины плана'],lg_half:['рівно половина плану','exactly half of the plan','ровно половина плана'],
+lg_mid:['більше половини, але менше плану','over half, but under the plan','больше половины, но меньше плана'],lg_full:['за планом','as planned','по плану'],lg_over:['більше за план','above the plan','больше плана']});
 const KINDS={snatch:['Ривок','Snatch','Рывок'],cj:['Поштовх','Clean & jerk','Толчок'],combo:['Комбінована','Combined','Комбинированная'],intro:['Вхідна (після перерви)','Re-entry (after a break)','Вводная (после перерыва)']};
 const STY={classic:['Класична','Classic','Классическая'],light:['Легка','Light','Лёгкая'],heavy:['Важка','Heavy','Тяжёлая'],tech:['Технічна','Technique','Техническая'],rec:['Відновлювальна','Recovery','Восстановительная']};
 const EX=[['Ривок','Snatch','Рывок'],['Поштовх','Clean and jerk','Толчок'],['Взяття на груди','Clean','Взятие на грудь'],['Поштовх від грудей','Jerk','Толчок от груди'],['Ривкова тяга','Snatch pull','Рывковая тяга'],['Поштовхова тяга','Clean pull','Толчковая тяга'],['Присідання на спині','Back squat','Приседания на спине'],['Присідання на грудях','Front squat','Приседания на груди'],['Станова тяга','Deadlift','Становая тяга'],['Жим стоячи','Overhead press','Жим стоя'],['Жим лежачи','Bench press','Жим лёжа'],['Підтягування','Pull-ups','Подтягивания'],['Віджимання','Push-ups','Отжимания'],['Прес','Abs','Пресс']];
@@ -118,8 +130,50 @@ function theme(){
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim());
 }
 function stats(d){const s={all:0,done:0,reps:0,kg:0};d.ex.forEach(e=>e.sets.forEach(x=>{s.all++;if(x.ok){s.done++;s.reps+=num(x.d);s.kg+=num(x.d)*num(x.w)}}));return s}
-const state=x=>!x.ok?'':num(x.d)===0?'fail':num(x.d)<num(x.t)?'part':'full';
-const mark=x=>({'':'',fail:'✕',part:'½',full:'✓'})[state(x)];
+const state=x=>{if(!x.ok)return'';const d=num(x.d),p=num(x.t);if(d===0)return'fail';if(!p||d===p)return'full';if(d>p)return'over';if(d*2<p)return'low';if(d*2===p)return'half';return'mid'};
+const mark=x=>({'':'',fail:'✕',low:'<½',half:'½',mid:'>½',full:'✓',over:'+'})[state(x)];
+const legend=()=>'<section class="card stack"><h2>'+t('leg')+'</h2><div class="legend">'+['fail','low','half','mid','full','over'].map(s=>'<div class="row"><span class="dot '+s+'"></span><small>'+t('lg_'+s)+'</small></div>').join('')+'</div></section>';
+// ---- пошук вправ ----
+const norm=s=>String(s??'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const BI=new Map();EX.forEach((r,i)=>r.forEach(n=>BI.set(norm(n),i)));
+const canon=n=>{const k=norm(n);return BI.has(k)?'#'+BI.get(k):k};
+const lev=(a,b)=>{let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
+function sc(q,k){
+  if(k===q)return 100;if(k.startsWith(q))return 90;
+  const kt=k.split(' ');if(kt.some(w=>w.startsWith(q)))return 80;if(k.includes(q))return 70;
+  let tot=0;const qt=q.split(' ');
+  for(const w of qt){let best=0;const lim=w.length<3?0:w.length<6?1:2;
+    for(const x of kt){const d=Math.min(lev(w,x),lev(w,x.slice(0,w.length)));if(d<=lim)best=Math.max(best,60-d*10)}
+    if(!best)return 0;tot+=best}
+  return tot/qt.length;
+}
+const byUse=(a,b)=>b.n-a.n||b.last.localeCompare(a.last);
+function known(){
+  const m=new Map();
+  EX.forEach((r,i)=>m.set('#'+i,{name:r[cfg.lang],keys:new Set(r.map(norm)),n:0,last:''}));
+  Object.keys(days).sort().forEach(k=>days[k].ex.forEach(e=>{
+    const nm=String(e.name||'').trim();if(!nm)return;const c=canon(nm),x=m.get(c);
+    if(x){x.n++;x.last=k;x.keys.add(norm(nm));if(c[0]!=='#')x.name=nm}
+    else m.set(c,{name:nm,keys:new Set([norm(nm)]),n:1,last:k});
+  }));
+  return[...m.values()];
+}
+function suggest(raw){
+  const q=norm(raw),L=known();
+  if(!q)return L.sort(byUse).slice(0,8).map(e=>e.name);
+  return L.map(e=>({e,s:Math.max(...[...e.keys].map(k=>sc(q,k)))})).filter(r=>r.s>0&&norm(r.e.name)!==q).sort((a,b)=>b.s-a.s||byUse(a.e,b.e)).slice(0,6).map(r=>r.e.name);
+}
+function resolve(name){
+  const q=norm(name),L=known();if(!q)return name;
+  for(const e of L)if(e.keys.has(q))return e.name;
+  let best=null,bd=9;const lim=q.length<5?0:q.length<9?1:2;
+  for(const e of L)for(const k of e.keys){const d=lev(q,k);if(d<=lim&&d<bd){bd=d;best=e}}
+  return best?best.name:name;
+}
+function updateSug(){
+  const box=$('sug'),inp=document.querySelector('#add [name=name]');if(!box||!inp)return;
+  box.innerHTML=suggest(inp.value).map(n=>'<button type="button" data-a="pick" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('');
+}
 function summary(){
   const d=day(),s=stats(d);
   $('sum').innerHTML='<div class="bar" role="img" aria-label="'+s.done+'/'+s.all+'">'+d.ex.flatMap(e=>e.sets).map(x=>'<i class="'+state(x)+'"></i>').join('')+'</div><div class="stats">'+
@@ -127,7 +181,7 @@ function summary(){
 }
 const before=()=>Object.keys(days).filter(k=>k<date&&days[k].ex.length).sort().reverse();
 function last(name){
-  for(const k of before()){const e=days[k].ex.find(e=>e.name.toLowerCase()===name.toLowerCase());
+  for(const k of before()){const e=days[k].ex.find(e=>canon(e.name)===canon(name));
     if(e){const r=e.sets.filter(x=>x.ok).map(x=>(num(x.w)?num(x.w)+'×':'')+num(x.d)).join(', ');if(r)return t('last')+' ('+parse(k).toLocaleDateString(loc())+'): '+r}}
   return '';
 }
@@ -135,9 +189,9 @@ const opt=(key,list)=>'<label>'+t(key==='sets'?'dsets':key==='reps'?'dreps':key)
 const range=n=>Array.from({length:n},(_,i)=>[i+1,i+1]);
 function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
-  opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+
+  opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+legend()+
   '<section class="card stack"><h2>'+t('data')+'</h2><small id="status">'+t(status)+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.3</small>';
+  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.4</small>';
 }
 function render(){
   root.lang=['uk','en','ru'][cfg.lang];
@@ -148,8 +202,7 @@ function render(){
     $('app').innerHTML=keys.map(k=>{const s=stats(days[k]);return '<button class="day" data-a="open" data-k="'+esc(k)+'"><h2>'+esc(parse(k).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'long',year:'numeric'}))+'</h2>'+(titleStr(days[k])?'<b>'+esc(titleStr(days[k]))+'</b><br>':'')+esc(days[k].ex.map(e=>e.name).join(', ')||days[k].note)+'<br><small>'+(k>iso(new Date())?t('planned')+' · ':'')+t('sets')+' '+s.done+'/'+s.all+', '+t('reps')+' '+s.reps+', '+t('ton')+' '+Math.round(s.kg)+' '+unit()+'</small></button>'}).join('')||'<p>'+t('empty')+'</p>';
     return;
   }
-  const d=day(),names=new Set(EX.map(e=>e[cfg.lang]));
-  Object.values(days).forEach(x=>x.ex.forEach(e=>names.add(e.name)));
+  const d=day();
   const field=(n,l,v,m='numeric')=>'<label>'+l+'<input name="'+n+'" inputmode="'+m+'" value="'+v+'"></label>';
   $('app').innerHTML='<div class="row between"><button data-a="prev" aria-label="'+t('prev')+'">‹</button><input type="date" id="date" aria-label="'+t('date')+'" value="'+date+'"><button data-a="next" aria-label="'+t('next')+'">›</button><button data-a="today">'+t('today')+'</button></div>'+
   '<div class="row between" style="margin-top:12px"><h2>'+parse(date).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})+'</h2><button data-a="edit" class="edbtn'+(editing?' primary':'')+'" aria-pressed="'+editing+'">'+(editing?t('fin'):'✎ '+t('editB'))+'</button></div>'+
@@ -160,9 +213,9 @@ function render(){
     '<button class="plate '+state(x)+'" data-a="ok" data-i="'+i+'" data-j="'+j+'" aria-label="'+t('ok')+', '+t('set')+' '+(j+1)+'" aria-pressed="'+!!x.ok+'">'+mark(x)+'</button></div>').join('')+
     (editing?'<div class="row" style="margin-top:12px"><button data-a="plus" data-i="'+i+'">'+t('plus')+'</button><button data-a="minus" data-i="'+i+'"'+(e.sets.length<2?' disabled':'')+'>'+t('minus')+'</button></div>':'')+'</section>'}).join('')+
   (!d.ex.length&&before().length?'<p><button data-a="copy">'+t('copy')+'</button></p>':'')+
-  (!d.ex.length&&!editing?'<p><small>'+t('hintEdit')+'</small></p>':'')+(editing?cpBlock(d)+'<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" list="names" required maxlength="60" autocomplete="off"></label>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps)+field('w',t('w')+', '+unit(),'','decimal')+'<button class="primary wide">'+t('add')+'</button></form><datalist id="names">'+[...names].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></section>':'')+
+  (!d.ex.length&&!editing?'<p><small>'+t('hintEdit')+'</small></p>':'')+(editing?cpBlock(d)+'<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" required maxlength="60" autocomplete="off"></label><div class="wide chips" id="sug"></div>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps)+field('w',t('w')+', '+unit(),'','decimal')+'<button class="primary wide">'+t('add')+'</button></form></section>':'')+
   '<label>'+t('note')+'<textarea id="note" rows="3" maxlength="2000">'+esc(d.note)+'</textarea></label>';
-  summary();
+  summary();updateSug();
 }
 function clean(src){
   const out={},s=v=>String(v??'').slice(0,12);
@@ -186,6 +239,7 @@ async function exportData(){
 $('app').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;
+  if(a==='pick'){const inp=document.querySelector('#add [name=name]');inp.value=b.dataset.n;$('sug').innerHTML='';inp.focus();return}
   if(a!=='cp')msg='';if(a==='edit'){editing=!editing;render();return}if(a==='cp')return copyTo();
   if(a==='export')return exportData();
   if(a==='install'){prompt_?.prompt();prompt_=null;return}
@@ -207,7 +261,8 @@ $('app').addEventListener('click',ev=>{
 });
 $('app').addEventListener('input',ev=>{
   const el=ev.target;
-  if(el.id==='note'){edit().note=el.value;save()}
+  if(el.name==='name'&&el.form?.id==='add')updateSug();
+  else if(el.id==='note'){edit().note=el.value;save()}
   else if(el.dataset.tc){const d=edit();d.tp=d.tp||{};d.tp['c'+el.dataset.tc]=el.value.slice(0,30);save()}
   else if(el.dataset.f){
     const x=edit().ex[el.dataset.i].sets[el.dataset.j];x[el.dataset.f]=el.value;
@@ -229,7 +284,7 @@ $('app').addEventListener('change',async ev=>{
   }
 });
 $('app').addEventListener('submit',ev=>{
-  ev.preventDefault();const f=ev.target.elements,val=n=>f.namedItem(n).value,name=val('name').trim();if(!name)return;
+  ev.preventDefault();const f=ev.target.elements,val=n=>f.namedItem(n).value,name=resolve(val('name').trim());if(!name)return;
   const n=Math.min(20,Math.max(1,Math.round(num(val('n')))));
   edit().ex.push({name,sets:Array.from({length:n},()=>({w:val('w'),t:val('t'),d:'',ok:false}))});
   save();render();

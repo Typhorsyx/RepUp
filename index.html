@@ -56,25 +56,26 @@ form{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 form .wide{grid-column:1/-1}
 label{font-size:14px;color:var(--mute)}
 .day{width:100%;text-align:left;margin-bottom:8px;padding:12px}
-select{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}.tabs #tabSet{flex:0 0 56px;font-size:20px}.stack{display:grid;gap:10px}.stack p{margin:0}
+select{font:inherit;color:inherit;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}.tabs #tabSet,.tabs #tabFr{flex:0 0 56px;font-size:20px}.stack{display:grid;gap:10px}.stack p{margin:0}
 .card.cur{box-shadow:0 0 0 2px var(--blue),0 0 14px color-mix(in srgb,var(--blue) 35%,transparent)}
 .card.cur h2:before{content:"▶ ";color:var(--blue);font-size:.8em}
 .card.fin{opacity:.62}.card.fin h2:before{content:"✓ ";color:var(--green)}
 .card.skp{opacity:.55}.card.skp h2{text-decoration:line-through;text-decoration-thickness:2px}
 .acts{display:flex;gap:6px;flex:none}.exb{min-width:40px;padding:8px}
 .ttl{font:700 21px/1.2 "Sofia Sans Condensed","Arial Narrow",sans-serif;color:var(--blue);margin:0 0 8px}.edbtn{white-space:nowrap;flex:none}
+.ck{display:flex;align-items:center;gap:10px;color:var(--ink)}.ck input{width:24px;min-height:24px;flex:none;accent-color:var(--blue)}
 </style>
 </head>
 <body>
 <main>
 <h1>RepUp</h1>
-<div class="row tabs"><button id="tabDay"></button><button id="tabHist"></button><button id="tabSet">⚙</button></div>
+<div class="row tabs"><button id="tabDay"></button><button id="tabHist"></button><button id="tabSet">⚙</button><button id="tabFr">👥</button></div>
 <div id="app"></div>
 </main>
 <script>
 const KEY='workout-days',SKEY='repup-settings',root=document.documentElement,hosted=!!window.claude,hostTheme=root.getAttribute('data-theme');
 // кожен рядок: [укр, eng, рус]
-const T={day:['Тренування','Workout','Тренировка'],hist:['Історія','History','История'],cfg:['Налаштування','Settings','Настройки'],
+const T={fr:['Друзі','Friends','Друзья'],day:['Тренування','Workout','Тренировка'],hist:['Історія','History','История'],cfg:['Налаштування','Settings','Настройки'],
 sets:['підходи','sets','подходы'],reps:['повтори (КПШ)','total reps','повторы (КПШ)'],ton:['тоннаж','volume','тоннаж'],
 last:['Минулого разу','Last time','В прошлый раз'],empty:['Тут з’являться ваші тренування.','Your workouts will appear here.','Здесь появятся ваши тренировки.'],
 prev:['Попередній день','Previous day','Предыдущий день'],next:['Наступний день','Next day','Следующий день'],date:['Дата','Date','Дата'],today:['Сьогодні','Today','Сегодня'],
@@ -94,6 +95,8 @@ Object.assign(T,{editB:['Редагувати','Edit','Редактироват�
 custom:['Своє…','Custom…','Своё…'],customPh:['Своя назва','Your text','Своё название'],planned:['План','Planned','План'],cpTo:['Скопіювати це тренування на дату','Copy this workout to date','Скопировать эту тренировку на дату'],cp:['Скопіювати','Copy','Скопировать'],copied:['Скопійовано на','Copied to','Скопировано на'],
 mkCur:['Зробити поточною','Make current','Сделать текущим'],skip:['Пропустити сьогодні','Skip today','Пропустить сегодня'],unskip:['Повернути вправу','Restore exercise','Вернуть упражнение'],skipped:['Пропущено сьогодні','Skipped today','Пропущено сегодня'],
 hintEdit:['Натисніть «✎ Редагувати», щоб скласти тренування.','Tap “✎ Edit” to build the workout.','Нажмите «✎ Редактировать», чтобы составить тренировку.']});
+Object.assign(T,{vOf:['Тренування друга','Friend’s workouts','Тренировки друга'],vBack:['← Назад','← Back','← Назад'],pv:['перегляд','view','просмотр'],pa:['додавання','add','добавление'],pe:['редагування','edit','редактирование'],
+wfail:['Не вдалося зберегти зміни','Could not save changes','Не удалось сохранить изменения'],roHint:['Лише перегляд: у вас немає прав змінювати цей день.','View only: you can’t change this day.','Только просмотр: у вас нет прав менять этот день.']});
 Object.assign(T,{leg:['Кольори підходів','Set colors','Цвета подходов'],
 lg_fail:['0 повторів','0 reps','0 повторов'],lg_low:['менше половини плану','under half of the plan','меньше половины плана'],lg_half:['рівно половина плану','exactly half of the plan','ровно половина плана'],
 lg_mid:['більше половини, але менше плану','over half, but under the plan','больше половины, но меньше плана'],lg_full:['за планом','as planned','по плану'],lg_over:['більше за план','above the plan','больше плана']});
@@ -117,6 +120,47 @@ const wt=x=>x.dw!==undefined&&x.dw!==''?num(x.dw):rng(x.w)[0];
 let days=read(KEY),date=iso(new Date()),view='day',remote=null,timer,busy=false,status='local',msg='',dl=null,prompt_=null,editing=false;
 Object.values(days).forEach(v=>v?.ex?.forEach(e=>e?.sets?.forEach(x=>{if(x.dw===undefined)x.dw=mdw(x)})));
 const dirty=new Set();
+// ---- режим «тренування друга» і хмарна синхронізація (керує accounts.js)
+let own=days,viewing=null,ownDate=date,vTimer=0;const vDirty=new Set();
+const typing=()=>!!document.activeElement?.matches?.('input,textarea,select');
+const sane=(k,v)=>{const c=clean({[k]:v})[k];if(!c)return null;c.u=+v.u||0;if(typeof v.by==='string')c.by=v.by.slice(0,40);return c};
+const canWrite=(k=date)=>{if(!viewing)return true;const d=days[k],p=viewing.perm;return d?!!(p.edit||(p.add&&d.by===viewing.me)):!!p.add};
+const ro=()=>!!viewing&&!canWrite();
+const permTxt=p=>[p.view&&t('pv'),p.add&&t('pa'),p.edit&&t('pe')].filter(Boolean).join(' · ');
+const vBanner=()=>'<section class="card stack"><div class="row between"><div><small>'+t('vOf')+'</small><br><b>'+esc(viewing.name)+'</b><br><small>'+permTxt(viewing.perm)+'</small></div><button data-a="leave">'+t('vBack')+'</button></div><small id="vst">'+(viewing.err?'⚠ '+t('wfail'):ro()&&view==='day'?t('roHint'):'')+'</small></section>';
+function lock(){
+  document.querySelectorAll('#app input:not(#date),#app textarea,#app select,#app [data-a=ok],#app [data-a=cur],#app [data-a=skip],#app [data-a=copy],#app [data-a=cp]').forEach(e=>e.disabled=true);
+  document.querySelectorAll('#app [data-a=edit]').forEach(e=>e.style.display='none');
+}
+async function vFlush(v=viewing){
+  if(!v)return;const ks=[...vDirty];vDirty.clear();
+  try{for(const k of ks)if(v.days[k])await v.write(k,JSON.parse(JSON.stringify(v.days[k])))}
+  catch(e){ks.forEach(k=>vDirty.add(k));v.err=true;if(viewing===v&&$('vst'))$('vst').textContent='⚠ '+t('wfail');return}
+  v.err=false;if(viewing===v&&$('vst'))$('vst').textContent=ro()&&view==='day'?t('roHint'):'';
+}
+function leaveFriend(silent){
+  const v=viewing;if(!v)return;clearTimeout(vTimer);vFlush(v);try{v.leave?.()}catch(e){}
+  viewing=null;days=own;date=ownDate;editing=false;if(!silent){view='fr';render()}
+}
+window.RepUpData={
+  onSave:null,
+  get:k=>own[k]?JSON.parse(JSON.stringify(own[k])):null,
+  // зливає хмарні дні зі своїми (новіший виграє); повертає дати, які треба відправити в хмару
+  merge(map){map=map||{};const up=[];let ch=false;
+    for(const[k,v]of Object.entries(map)){const c=sane(k,v);if(!c)continue;const l=own[k];if(!l||c.u>l.u){own[k]=c;ch=true}else if(c.u<l.u)up.push(k)}
+    Object.keys(own).forEach(k=>{if(!(k in map))up.push(k)});
+    if(ch){write(KEY,own);if(!viewing&&!typing())render()}
+    return up},
+  swap(prev){try{localStorage.setItem('workout-days-bak-'+prev,JSON.stringify(own))}catch(e){}Object.keys(own).forEach(k=>delete own[k]);write(KEY,own);if(!viewing)render()},
+  enter(c){if(viewing)leaveFriend(true);vDirty.clear();viewing={...c,days:{},err:false};ownDate=date;days=viewing.days;date=iso(new Date());view='day';editing=false;msg='';render()},
+  setRemote(map){const v=viewing;if(!v)return;const nd={};
+    for(const[k,x]of Object.entries(map||{})){const c=sane(k,x);if(c)nd[k]=c}
+    vDirty.forEach(k=>{if(v.days[k])nd[k]=v.days[k]});
+    Object.keys(v.days).forEach(k=>delete v.days[k]);Object.assign(v.days,nd);
+    if(!typing())render()},
+  fail(){if(viewing){viewing.err=true;if($('vst'))$('vst').textContent='⚠ '+t('wfail')}},
+  leave(){leaveFriend()}
+};
 const day=()=>days[date]||{ex:[],note:'',u:0};
 const titleStr=d=>{const p=d.tp||{},f=(v,c,m)=>v==='custom'?String(c||'').trim():m[v]?m[v][cfg.lang]:'';return[f(p.k,p.ck,KINDS),f(p.s,p.cs,STY)].filter(Boolean).join('. ')};
 const cleanTp=p=>{p=p||{};const ok=(v,m)=>v==='custom'||Object.hasOwn(m,v)?v:'';return{k:ok(p.k,KINDS),s:ok(p.s,STY),ck:String(p.ck||'').slice(0,30),cs:String(p.cs||'').slice(0,30)}};
@@ -124,10 +168,12 @@ const sel=(f,map,cur)=>'<select data-tp="'+f+'"><option value="">—</option>'+O
 const cin=(f,v)=>'<input data-tc="'+f+'" maxlength="30" placeholder="'+t('customPh')+'" value="'+esc(v)+'">';
 function titleEdit(d){const p=d.tp||{};return '<section class="card stack"><h2>'+t('ttl')+'</h2><label>'+t('kind')+sel('k',KINDS,p.k)+'</label>'+(p.k==='custom'?cin('k',p.ck):'')+'<label>'+t('style')+sel('s',STY,p.s)+'</label>'+(p.s==='custom'?cin('s',p.cs):'')+'</section>'}
 function cpBlock(d){const n=parse(date);n.setDate(n.getDate()+1);return d.ex.length?'<section class="card stack"><label>'+t('cpTo')+'<input type="date" id="cpDate" value="'+iso(n)+'"></label><button data-a="cp">'+t('cp')+'</button><p role="status">'+esc(msg)+'</p></section>':''}
-function copyTo(){const to=$('cpDate').value,src=day();if(!to||to===date)return;const dst=days[to]||(days[to]={ex:[],note:'',u:0});dst.u=Date.now();if(!dst.tp&&src.tp)dst.tp={...src.tp};
+function copyTo(){const to=$('cpDate').value,src=day();if(!to||to===date)return;if(!canWrite(to))return;const dst=days[to]||(days[to]={ex:[],note:'',u:0,...(viewing?{by:viewing.me}:{})});dst.u=Date.now();if(!dst.tp&&src.tp)dst.tp={...src.tp};
   dst.ex.push(...src.ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',dw:'',ok:false}))})));save(to);msg=t('copied')+': '+parse(to).toLocaleDateString(loc());render()}
-function edit(){const d=days[date]||(days[date]=day());d.u=Date.now();return d}
-function save(k=date){write(KEY,days);dirty.add(k);clearTimeout(timer);timer=setTimeout(flush,700)}
+function edit(){const d=days[date]||(days[date]={...day(),...(viewing?{by:viewing.me}:{})});d.u=Date.now();return d}
+function save(k=date){
+  if(viewing){vDirty.add(k);clearTimeout(vTimer);vTimer=setTimeout(()=>vFlush(),500);return}
+  write(KEY,days);dirty.add(k);clearTimeout(timer);timer=setTimeout(flush,700);window.RepUpData?.onSave?.(k)}
 function setStatus(k){status=k;if($('status'))$('status').textContent=t(k)}
 async function flush(){
   if(!remote||busy)return;busy=true;
@@ -205,11 +251,14 @@ function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
   opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+legend()+
   '<section class="card stack"><h2>'+t('data')+'</h2><small id="status">'+t(status)+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.7</small>';
+  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.8</small>';
 }
-function render(){
+function render(){render0();if(viewing&&(view==='day'||view==='hist')){$('app').insertAdjacentHTML('afterbegin',vBanner());if(ro())lock()}}
+function render0(){
   root.lang=['uk','en','ru'][cfg.lang];
-  [['tabDay','day'],['tabHist','hist'],['tabSet','cfg']].forEach(([id,v])=>{$(id).setAttribute('aria-pressed',view===v);if(v!=='cfg')$(id).textContent=t(v);else $(id).setAttribute('aria-label',t(v))});
+  [['tabDay','day'],['tabHist','hist'],['tabSet','cfg'],['tabFr','fr']].forEach(([id,v])=>{$(id).setAttribute('aria-pressed',view===v);if(v!=='cfg'&&v!=='fr')$(id).textContent=t(v);else $(id).setAttribute('aria-label',t(v))});
+  $('app').dataset.v=view;
+  if(view==='fr'){const A=window.RepUpAccounts;if(A)A.show($('app'),cfg.lang);else $('app').textContent=['Модуль акаунтів не завантажено. Перевірте інтернет і оновіть сторінку.', 'Accounts module not loaded. Check your connection and reload.', 'Модуль аккаунтов не загружен. Проверьте интернет и обновите страницу.'][cfg.lang];return}
   if(view==='cfg'){$('app').innerHTML=settings();return}
   if(view==='hist'){
     const keys=Object.keys(days).filter(k=>days[k].ex.length||days[k].note||titleStr(days[k])).sort().reverse();
@@ -255,11 +304,13 @@ async function exportData(){
   }catch(e){msg=t('expFail')}
   render();
 }
-['Day','Hist','Set'].forEach((n,i)=>$('tab'+n).onclick=()=>{view=['day','hist','cfg'][i];msg='';render()});
+['Day','Hist','Set','Fr'].forEach((n,i)=>$('tab'+n).onclick=()=>{const nv=['day','hist','cfg','fr'][i];if(viewing&&(nv==='cfg'||nv==='fr'))leaveFriend(true);view=nv;msg='';render()});
 $('app').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;let pc=-2;
   if(a==='pick'){const inp=document.querySelector('#add [name=name]');inp.value=b.dataset.n;$('sug').innerHTML='';inp.focus();return}
+  if(a==='leave'){leaveFriend();return}
+  if(viewing&&!['prev','next','today','open'].includes(a)&&!canWrite())return;
   if(a!=='cp')msg='';if(a==='edit'){editing=!editing;render();return}if(a==='cp')return copyTo();
   if(a==='export')return exportData();
   if(a==='install'){prompt_?.prompt();prompt_=null;return}
@@ -283,7 +334,7 @@ $('app').addEventListener('click',ev=>{
   if(pc!==-2&&['ok','skip','cur'].includes(a)){const n=curIdx(day());if(n>=0&&n!==pc)document.querySelector('[data-card="'+n+'"]')?.scrollIntoView({block:'center',behavior:'smooth'})}
 });
 $('app').addEventListener('input',ev=>{
-  const el=ev.target;
+  const el=ev.target;if(ro())return;
   if(el.name==='name'&&el.form?.id==='add')updateSug();
   else if(el.id==='note'){edit().note=el.value;save()}
   else if(el.dataset.tc){const d=edit();d.tp=d.tp||{};d.tp['c'+el.dataset.tc]=el.value.slice(0,30);save()}
@@ -295,7 +346,7 @@ $('app').addEventListener('input',ev=>{
   }
 });
 $('app').addEventListener('change',async ev=>{
-  const el=ev.target,k=el.dataset.s;
+  const el=ev.target,k=el.dataset.s;if(ro()&&el.id!=='date')return;
   if(el.id==='date'&&el.value){date=el.value;msg='';render()}
   else if(el.dataset.tp){const d=edit();d.tp=d.tp||{};d.tp[el.dataset.tp]=el.value;save();render()}
   else if(k){cfg[k]=['lang','sets','reps'].includes(k)?+el.value:el.value;write(SKEY,cfg);theme();render()}
@@ -307,7 +358,7 @@ $('app').addEventListener('change',async ev=>{
   }
 });
 $('app').addEventListener('submit',ev=>{
-  ev.preventDefault();const f=ev.target.elements,val=n=>f.namedItem(n).value,name=resolve(val('name').trim());if(!name)return;
+  ev.preventDefault();if(ro())return;const f=ev.target.elements,val=n=>f.namedItem(n).value,name=resolve(val('name').trim());if(!name)return;
   const n=Math.min(20,Math.max(1,Math.round(num(val('n')))));
   edit().ex.push({name,sets:Array.from({length:n},()=>({w:val('w'),t:val('t'),d:'',dw:'',ok:false}))});
   save();render();
@@ -331,5 +382,6 @@ if(!hosted&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js
   }catch(e){setStatus('fail')}
 })();
 </script>
+<script type="module" src="accounts.js"></script>
 </body>
 </html>

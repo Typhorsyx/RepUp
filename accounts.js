@@ -20,9 +20,16 @@ dup:['Цей друг уже доданий.','Already in your friends.','Это
 eExists:['Цей email уже зареєстровано.','This email is already registered.','Этот email уже зарегистрирован.'],eEmail:['Некоректний email.','Invalid email.','Некорректный email.'],
 eWeak:['Пароль закороткий (мінімум 6 символів).','Password too short (6+ characters).','Пароль слишком короткий (минимум 6 символов).'],
 eCred:['Невірний email або пароль.','Wrong email or password.','Неверный email или пароль.'],eNet:['Немає зв’язку.','No connection.','Нет связи.'],
+cloudOk:['Хмара: тренування синхронізовано.','Cloud: workouts synced.','Облако: тренировки синхронизированы.'],
+cloudErr:['Хмара: помилка синхронізації. Опублікуйте оновлені правила Firestore.','Cloud: sync error. Publish the updated Firestore rules.','Облако: ошибка синхронизации. Опубликуйте обновлённые правила Firestore.'],
+permBtn:['Права друга','Friend’s permissions','Права друга'],pView:['Перегляд моїх тренувань','View my workouts','Просмотр моих тренировок'],pAdd:['Додавання нових тренувань','Add new workouts','Добавление новых тренировок'],pEdit:['Редагування моїх тренувань','Edit my workouts','Редактирование моих тренировок'],
+permHint:['Додавання й редагування включають перегляд. Друг побачить ваші тренування, лише якщо теж додав ваш ID.','Add and edit include view. Your friend only sees your workouts if they also added your ID.','Добавление и редактирование включают просмотр. Друг увидит ваши тренировки, только если тоже добавил ваш ID.'],
+sv:['перегляд','view','просмотр'],sa:['додавання','add','добавление'],se:['редагування','edit','редактирование'],
+openW:['Тренування','Workouts','Тренировки'],noAcc:['Немає доступу до тренувань','No access to workouts','Нет доступа к тренировкам'],acc:['Ваш доступ','Your access','Ваш доступ'],
+lost:['Доступ закрито або змінено.','Access was removed or changed.','Доступ закрыт или изменён.'],
 eGen:['Щось пішло не так. Спробуйте ще раз.','Something went wrong. Try again.','Что-то пошло не так. Попробуйте ещё раз.']};
 let L=0,host=null,F=null,started=false,wired=false;
-const S={mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:null,fr:[],st:'init',ready:false,busy:false,rm:null};
+const S={mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:null,fr:[],st:'init',ready:false,busy:false,rm:null,open:null};
 const t=k=>T[k][L],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=c=>c.slice(0,4)+'-'+c.slice(4);
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>AL[b%32]).join('');
 const sortFr=()=>S.fr.sort((a,b)=>String(a.name).localeCompare(b.name));
@@ -39,8 +46,56 @@ async function start(){
 }
 async function onUser(u){
   S.user=u;S.me=null;S.fr=[];
+  if(!u){stopSync();window.RepUpData?.leave()}
   if(u){try{await profile(u);await friends()}catch(e){S.msg=t('eGen')}}
   S.ready=true;draw();
+  if(u&&S.me)startSync();
+}
+// ---- права: що я дав другу (give) і що друг дав мені (got)
+async function grants(){
+  const{Fs,db}=F;
+  await Promise.all(S.fr.map(async f=>{if(!f.uid)return;
+    try{const[a,b]=await Promise.all([Fs.getDoc(Fs.doc(db,'users',S.user.uid,'grants',f.uid)),Fs.getDoc(Fs.doc(db,'users',f.uid,'grants',S.user.uid))]);
+      f.give=a.exists()?a.data():null;f.got=b.exists()?b.data():null}catch(e){}}));
+}
+async function setGrant(code,key,val){
+  const f=S.fr.find(x=>x.code===code);if(!f?.uid)return;
+  const g={view:!!f.give?.view,add:!!f.give?.add,edit:!!f.give?.edit};g[key]=val;
+  if(val&&key!=='view')g.view=true;if(!g.view){g.add=false;g.edit=false}
+  await run(async()=>{const{Fs,db}=F,ref=Fs.doc(db,'users',S.user.uid,'grants',f.uid);
+    if(!g.view)await Fs.deleteDoc(ref);else await Fs.setDoc(ref,{...g,updatedAt:Fs.serverTimestamp()});
+    f.give=g.view?g:null});
+}
+// ---- хмарна синхронізація власних тренувань
+const sy={unsub:null,dirty:new Set(),timer:0,st:'off'};
+function stopSync(){sy.unsub?.();sy.unsub=null;sy.st='off';clearTimeout(sy.timer);sy.dirty.clear();const D=window.RepUpData;if(D)D.onSave=null}
+function startSync(){
+  const D=window.RepUpData;if(!D||!F||!S.user)return;stopSync();
+  const uid=S.user.uid,{Fs,db}=F,col=Fs.collection(db,'users',uid,'days');
+  const last=localStorage.getItem('repup-sync-uid');if(last&&last!==uid)D.swap(last);
+  localStorage.setItem('repup-sync-uid',uid);
+  D.onSave=k=>{sy.dirty.add(k);clearTimeout(sy.timer);sy.timer=setTimeout(pushDays,600)};
+  sy.unsub=Fs.onSnapshot(col,snap=>{const map={};snap.forEach(d=>{map[d.id]=d.data()});
+    D.merge(map).forEach(k=>sy.dirty.add(k));sy.st='ok';if(sy.dirty.size)pushDays();draw()},
+    e=>{sy.st='err';draw()});
+}
+async function pushDays(){
+  const D=window.RepUpData;if(!D||!S.user||!F)return;
+  const{Fs,db}=F,col=Fs.collection(db,'users',S.user.uid,'days'),keys=[...sy.dirty];sy.dirty.clear();
+  try{for(const k of keys){const v=D.get(k);if(v)await Fs.setDoc(Fs.doc(col,k),v)}sy.st='ok'}
+  catch(e){keys.forEach(k=>sy.dirty.add(k));sy.st='err'}
+  draw();
+}
+// ---- відкрити тренування друга
+function openFriend(f){
+  return run(async()=>{
+    const D=window.RepUpData,{Fs,db}=F;if(!D)return;
+    const g=await Fs.getDoc(Fs.doc(db,'users',f.uid,'grants',S.user.uid));
+    if(!g.exists()||!g.data().view){f.got=null;S.msg=t('lost');return}
+    f.got=g.data();const col=Fs.collection(db,'users',f.uid,'days');let unsub=()=>{};
+    D.enter({uid:f.uid,name:f.name,me:S.user.uid,perm:{view:true,add:!!f.got.add,edit:!!f.got.edit},write:(k,v)=>Fs.setDoc(Fs.doc(col,k),v),leave:()=>unsub()});
+    unsub=Fs.onSnapshot(col,snap=>{const m={};snap.forEach(d=>{m[d.id]=d.data()});D.setRemote(m)},e=>D.fail());
+  });
 }
 async function profile(u){
   const{Fs,db}=F,ref=Fs.doc(db,'users',u.uid),s=await Fs.getDoc(ref);
@@ -58,7 +113,7 @@ async function friends(){
   S.fr=s.docs.map(d=>({code:d.id,...d.data()}));sortFr();draw();
   await Promise.all(S.fr.map(async f=>{try{const c=await Fs.getDoc(Fs.doc(db,'codes',f.code));
     if(c.exists()&&c.data().name!==f.name){f.name=c.data().name;await Fs.updateDoc(Fs.doc(col,f.code),{name:f.name})}}catch(e){}}));
-  sortFr();
+  sortFr();await grants();
 }
 async function run(fn){
   if(S.busy)return;S.busy=true;S.msg='';draw();
@@ -83,12 +138,25 @@ const acts={
     const c=await Fs.getDoc(Fs.doc(db,'codes',code));if(!c.exists()){S.msg=t('nf');return}
     const d={uid:c.data().uid,name:c.data().name};
     await Fs.setDoc(Fs.doc(db,'users',S.user.uid,'friends',code),{...d,addedAt:Fs.serverTimestamp()});
-    S.fr.push({code,...d});sortFr();S.add='';S.msg=t('added')}),
+    S.fr.push({code,...d});sortFr();await grants();S.add='';S.msg=t('added')}),
+  perm:b=>{S.open=S.open===b.dataset.c?null:b.dataset.c;draw()},
+  openF:b=>{const f=S.fr.find(x=>x.code===b.dataset.c);if(f?.uid)openFriend(f)},
   rm:(b)=>{const c=b.dataset.c;
     if(S.rm!==c){S.rm=c;draw();setTimeout(()=>{if(S.rm===c){S.rm=null;draw()}},3000);return}
-    S.rm=null;run(async()=>{await F.Fs.deleteDoc(F.Fs.doc(F.db,'users',S.user.uid,'friends',c));S.fr=S.fr.filter(f=>f.code!==c)})}
+    S.rm=null;run(async()=>{const f=S.fr.find(x=>x.code===c),{Fs,db}=F;
+      if(f?.uid)try{await Fs.deleteDoc(Fs.doc(db,'users',S.user.uid,'grants',f.uid))}catch(e){}
+      await Fs.deleteDoc(Fs.doc(db,'users',S.user.uid,'friends',c));S.fr=S.fr.filter(x=>x.code!==c)})}
 };
 const inp=(k,label,type,ac)=>'<label>'+label+'<input data-in="'+k+'" type="'+type+'" autocomplete="'+ac+'"'+(k==='email'?' inputmode="email" autocapitalize="off"':'')+' value="'+esc(S[k])+'"></label>';
+const pl=g=>g?[g.view&&t('sv'),g.add&&t('sa'),g.edit&&t('se')].filter(Boolean).join(', '):'';
+function friendRow(f,d){
+  const o=S.open===f.code,g=f.give||{},ck=(k,l)=>'<label class="ck"><input type="checkbox" data-gr="'+k+'" data-c="'+f.code+'"'+(g[k]?' checked':'')+d+'>'+l+'</label>';
+  return '<div class="stack" style="border-top:1px solid var(--line);padding-top:10px"><div class="row between"><div><b>'+esc(f.name)+'</b><br><small>'+fmt(f.code)+'</small></div>'+
+    '<button data-ac="rm" data-c="'+f.code+'"'+(S.rm===f.code?' class="fail"':'')+'>'+t(S.rm===f.code?'sure':'rm')+'</button></div>'+
+    '<div class="row between"><small>'+(f.got?.view?t('acc')+': '+pl(f.got):t('noAcc'))+'</small>'+(f.got?.view?'<button class="primary" data-ac="openF" data-c="'+f.code+'"'+d+'>'+t('openW')+'</button>':'')+'</div>'+
+    '<button data-ac="perm" data-c="'+f.code+'" aria-expanded="'+o+'">'+t('permBtn')+(pl(g)?' · '+pl(g):'')+(o?' ▴':' ▾')+'</button>'+
+    (o?ck('view',t('pView'))+ck('add',t('pAdd'))+ck('edit',t('pEdit'))+'<small>'+t('permHint')+'</small>':'')+'</div>';
+}
 function html(){
   if(S.st==='off')return '<p>'+t('off')+'</p>';
   if(S.st==='net')return '<p>'+t('net')+'</p><button data-ac="retry">'+t('retry')+'</button>';
@@ -100,16 +168,17 @@ function html(){
     '<button data-ac="google"'+d+'>'+t('google')+'</button>'+m+'</section>';
   if(!S.me)return '<p>'+t('load')+'</p>'+m;
   return '<section class="card stack"><small>'+esc(S.user.email||'')+'</small><div><small>'+t('yourId')+'</small><div class="num" style="font-size:36px;letter-spacing:.06em">'+fmt(S.me.code)+'</div></div>'+
-    '<button data-ac="copy">'+t('copy')+'</button>'+inp('nn',t('name'),'text','nickname')+'<button data-ac="saveName"'+d+'>'+t('saveName')+'</button></section>'+
+    '<button data-ac="copy">'+t('copy')+'</button>'+inp('nn',t('name'),'text','nickname')+'<button data-ac="saveName"'+d+'>'+t('saveName')+'</button>'+(sy.st!=='off'?'<small>'+t(sy.st==='ok'?'cloudOk':'cloudErr')+'</small>':'')+'</section>'+
     '<section class="card stack"><h2>'+t('friends')+'</h2><div class="row"><input data-in="add" aria-label="'+t('addPh')+'" placeholder="'+t('addPh')+'" autocapitalize="characters" autocomplete="off" value="'+esc(S.add)+'"><button class="primary" data-ac="add"'+d+'>'+t('addBtn')+'</button></div>'+m+
-    (S.fr.length?S.fr.map(f=>'<div class="row between"><div><b>'+esc(f.name)+'</b><br><small>'+fmt(f.code)+'</small></div><button data-ac="rm" data-c="'+f.code+'"'+(S.rm===f.code?' class="fail"':'')+'>'+t(S.rm===f.code?'sure':'rm')+'</button></div>').join(''):'<small>'+t('noFr')+'</small>')+'</section>'+
+    (S.fr.length?S.fr.map(f=>friendRow(f,d)).join(''):'<small>'+t('noFr')+'</small>')+'</section>'+
     '<button data-ac="out">'+t('out')+'</button>';
 }
 function draw(){if(host?.isConnected&&host.dataset.v==='fr')host.innerHTML=html()}
 function wire(){
   if(wired)return;wired=true;
   host.addEventListener('click',ev=>{const b=ev.target.closest('[data-ac]');if(b&&host.dataset.v==='fr'&&acts[b.dataset.ac])acts[b.dataset.ac](b)});
+  host.addEventListener('change',ev=>{const k=ev.target.dataset?.gr;if(k)setGrant(ev.target.dataset.c,k,ev.target.checked)});
   host.addEventListener('input',ev=>{const k=ev.target.dataset?.in;if(k)S[k]=ev.target.value});
   host.addEventListener('keydown',ev=>{const k=ev.target.dataset?.in;if(ev.key==='Enter'&&k)acts[k==='add'?'add':k==='nn'?'saveName':'go']()});
 }
-window.RepUpAccounts={show(el,lang){host=el;L=lang;wire();S.msg='';draw();start()}};
+window.RepUpAccounts={show(el,lang){host=el;L=lang;wire();S.msg='';draw();start();if(S.user&&S.fr.length)grants().then(draw)}};

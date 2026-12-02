@@ -26,7 +26,7 @@ const S={mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:nul
 const t=k=>T[k][L],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=c=>c.slice(0,4)+'-'+c.slice(4);
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>AL[b%32]).join('');
 const sortFr=()=>S.fr.sort((a,b)=>String(a.name).localeCompare(b.name));
-const errMsg=e=>{const c=e?.code||'';return t(/exists/.test(c)?'eExists':/invalid-email/.test(c)?'eEmail':/weak/.test(c)?'eWeak':/credential|user-not-found|wrong-password/.test(c)?'eCred':/network/.test(c)?'eNet':'eGen')};
+const errMsg=e=>{const c=e?.code||'';return t(/exists|already-in-use/.test(c)?'eExists':/invalid-email/.test(c)?'eEmail':/weak/.test(c)?'eWeak':/credential|user-not-found|wrong-password/.test(c)?'eCred':/network/.test(c)?'eNet':'eGen')};
 async function start(){
   if(started)return;started=true;
   if(!cfg||String(cfg.apiKey).startsWith('PASTE')){S.st='off';return draw()}

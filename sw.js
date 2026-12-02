@@ -5,7 +5,7 @@ self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.al
 // спочатку мережа (щоб оновлення з'являлись), без інтернету — кеш
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
-  if(r.method!=='GET'||!(u.origin===location.origin||u.hostname.startsWith('fonts.')||u.hostname==='www.gstatic.com'))return;
+  if(r.method!=='GET'||!(u.origin===location.origin||u.hostname.startsWith('fonts.')))return;
   e.respondWith(fetch(r).then(res=>{if(res.ok){const copy=res.clone();e.waitUntil(caches.open(C).then(c=>c.put(r,copy)))}return res})
     .catch(async()=>(await caches.match(r,{ignoreSearch:true}))||(r.mode==='navigate'?caches.match('index.html'):Response.error())));
 });

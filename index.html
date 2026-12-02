@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="RepUp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
 <style>
-:root{--bg:#e8ebee;--card:#fff;--ink:#17202a;--mute:#5c6975;--line:#cfd6dc;--blue:#1d5cbb;--green:#25c75a;--yellow:#ffd21f;--red:#f0392f;--orange:#ff8c1a;--lime:#9be21f;--purple:#b25cf5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#e8ebee;--card:#fff;--ink:#17202a;--mute:#5c6975;--line:#cfd6dc;--blue:#1d5cbb;--green:#25c75a;--yellow:#ffd21f;--red:#f0392f;--orange:#ff8c1a;--lime:#4de3b8;--purple:#b25cf5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161a;--card:#1d232a;--ink:#edf0f3;--mute:#9aa7b3;--line:#35404a;--blue:#6aa1f5;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#12161a;--card:#1d232a;--ink:#edf0f3;--mute:#9aa7b3;--line:#35404a;--blue:#6aa1f5;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -36,7 +36,7 @@ input,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
 .num{font-size:28px;font-variant-numeric:tabular-nums}
 small{color:var(--mute);font-size:14px}
-.set{display:grid;grid-template-columns:22px 1fr 1fr 1fr 48px;gap:6px;align-items:center;margin-top:8px;text-align:center}
+.set{display:grid;grid-template-columns:22px 1.2fr 1fr 1fr 48px;gap:6px;align-items:center;margin-top:8px;text-align:center}
 .set input{text-align:center;font-size:18px}
 .head{color:var(--mute);font-size:13px}
 .plate{width:48px;height:48px;padding:0;border-radius:50%;border:4px solid var(--line);font-size:20px;font-weight:600}
@@ -48,7 +48,7 @@ small{color:var(--mute);font-size:14px}
 .full{--c:var(--green)}
 .over{--c:var(--purple);color:#fff}
 .bar i.fail,.bar i.low,.bar i.half,.bar i.mid,.bar i.full,.bar i.over{box-shadow:0 0 5px color-mix(in srgb,var(--c) 40%,transparent)}
-.plate.low,.plate.mid{font-size:15px;letter-spacing:-1px}
+.plan{font-size:14px;line-height:1.25;color:var(--mute)}.pl{display:grid;gap:4px}.set .pl input{font-size:15px;min-height:36px}.set input::placeholder{opacity:.4}
 .dot{display:inline-block;width:20px;height:20px;border-radius:50%;flex:none}
 .legend{display:grid;gap:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:36px;padding:4px 12px;border-radius:18px}
@@ -110,7 +110,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const num=v=>Math.max(0,parseFloat(String(v).replace(',','.'))||0);
+// діапазон «6-8» або «50-60»: [мін, макс]; одне число → [n, n]
+const rng=v=>{const a=(String(v??'').replace(/,/g,'.').match(/\d+(?:\.\d+)?/g)||[]).slice(0,2).map(Number);return a.length?[Math.min(...a),Math.max(...a)]:[0,0]};
+const mdw=x=>{const w=String(x?.w??''),r=rng(w);return x?.ok&&r[0]&&r[0]===r[1]?w:''};
+const wt=x=>x.dw!==undefined&&x.dw!==''?num(x.dw):rng(x.w)[0];
 let days=read(KEY),date=iso(new Date()),view='day',remote=null,timer,busy=false,status='local',msg='',dl=null,prompt_=null,editing=false;
+Object.values(days).forEach(v=>v?.ex?.forEach(e=>e?.sets?.forEach(x=>{if(x.dw===undefined)x.dw=mdw(x)})));
 const dirty=new Set();
 const day=()=>days[date]||{ex:[],note:'',u:0};
 const titleStr=d=>{const p=d.tp||{},f=(v,c,m)=>v==='custom'?String(c||'').trim():m[v]?m[v][cfg.lang]:'';return[f(p.k,p.ck,KINDS),f(p.s,p.cs,STY)].filter(Boolean).join('. ')};
@@ -120,7 +125,7 @@ const cin=(f,v)=>'<input data-tc="'+f+'" maxlength="30" placeholder="'+t('custom
 function titleEdit(d){const p=d.tp||{};return '<section class="card stack"><h2>'+t('ttl')+'</h2><label>'+t('kind')+sel('k',KINDS,p.k)+'</label>'+(p.k==='custom'?cin('k',p.ck):'')+'<label>'+t('style')+sel('s',STY,p.s)+'</label>'+(p.s==='custom'?cin('s',p.cs):'')+'</section>'}
 function cpBlock(d){const n=parse(date);n.setDate(n.getDate()+1);return d.ex.length?'<section class="card stack"><label>'+t('cpTo')+'<input type="date" id="cpDate" value="'+iso(n)+'"></label><button data-a="cp">'+t('cp')+'</button><p role="status">'+esc(msg)+'</p></section>':''}
 function copyTo(){const to=$('cpDate').value,src=day();if(!to||to===date)return;const dst=days[to]||(days[to]={ex:[],note:'',u:0});dst.u=Date.now();if(!dst.tp&&src.tp)dst.tp={...src.tp};
-  dst.ex.push(...src.ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',ok:false}))})));save(to);msg=t('copied')+': '+parse(to).toLocaleDateString(loc());render()}
+  dst.ex.push(...src.ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',dw:'',ok:false}))})));save(to);msg=t('copied')+': '+parse(to).toLocaleDateString(loc());render()}
 function edit(){const d=days[date]||(days[date]=day());d.u=Date.now();return d}
 function save(k=date){write(KEY,days);dirty.add(k);clearTimeout(timer);timer=setTimeout(flush,700)}
 function setStatus(k){status=k;if($('status'))$('status').textContent=t(k)}
@@ -135,9 +140,9 @@ function theme(){
   v?root.setAttribute('data-theme',v):root.removeAttribute('data-theme');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim());
 }
-function stats(d){const s={all:0,done:0,reps:0,kg:0};d.ex.forEach(e=>e.skip||e.sets.forEach(x=>{s.all++;if(x.ok){s.done++;s.reps+=num(x.d);s.kg+=num(x.d)*num(x.w)}}));return s}
-const state=x=>{if(!x.ok)return'';const d=num(x.d),p=num(x.t);if(d===0)return'fail';if(!p||d===p)return'full';if(d>p)return'over';if(d*2<p)return'low';if(d*2===p)return'half';return'mid'};
-const mark=x=>({'':'',fail:'✕',low:'<½',half:'½',mid:'>½',full:'✓',over:'+'})[state(x)];
+function stats(d){const s={all:0,done:0,reps:0,kg:0};d.ex.forEach(e=>e.skip||e.sets.forEach(x=>{s.all++;if(x.ok){s.done++;s.reps+=num(x.d);s.kg+=num(x.d)*wt(x)}}));return s}
+const state=x=>{if(!x.ok)return'';const d=num(x.d),[lo,hi]=rng(x.t);if(d===0)return'fail';if(!hi||(d>=lo&&d<=hi))return'full';if(d>hi)return'over';if(d*2<lo)return'low';if(d*2===lo)return'half';return'mid'};
+const mark=x=>({'':'',fail:'✕',low:'¼',half:'½',mid:'¾',full:'✓',over:'+'})[state(x)];
 const legend=()=>'<section class="card stack"><h2>'+t('leg')+'</h2><div class="legend">'+['fail','low','half','mid','full','over'].map(s=>'<div class="row"><span class="dot '+s+'"></span><small>'+t('lg_'+s)+'</small></div>').join('')+'</div></section>';
 // ---- пошук вправ ----
 const norm=s=>String(s??'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -191,7 +196,7 @@ function summary(){
 const before=()=>Object.keys(days).filter(k=>k<date&&days[k].ex.length).sort().reverse();
 function last(name){
   for(const k of before()){const e=days[k].ex.find(e=>canon(e.name)===canon(name));
-    if(e){const r=e.sets.filter(x=>x.ok).map(x=>(num(x.w)?num(x.w)+'×':'')+num(x.d)).join(', ');if(r)return t('last')+' ('+parse(k).toLocaleDateString(loc())+'): '+r}}
+    if(e){const r=e.sets.filter(x=>x.ok).map(x=>(wt(x)?wt(x)+'×':'')+num(x.d)).join(', ');if(r)return t('last')+' ('+parse(k).toLocaleDateString(loc())+'): '+r}}
   return '';
 }
 const opt=(key,list)=>'<label>'+t(key==='sets'?'dsets':key==='reps'?'dreps':key)+'<select data-s="'+key+'">'+list.map(([v,n])=>'<option value="'+v+'"'+(String(cfg[key])===String(v)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
@@ -200,7 +205,7 @@ function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
   opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+legend()+
   '<section class="card stack"><h2>'+t('data')+'</h2><small id="status">'+t(status)+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.6</small>';
+  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.7</small>';
 }
 function render(){
   root.lang=['uk','en','ru'][cfg.lang];
@@ -214,7 +219,9 @@ function render(){
     return;
   }
   const d=day();
-  const field=(n,l,v,m='numeric')=>'<label>'+l+'<input name="'+n+'" inputmode="'+m+'" value="'+v+'"></label>';
+  const field=(n,l,v,m='numeric',ph='')=>'<label>'+l+'<input name="'+n+'" inputmode="'+m+'"'+(ph?' placeholder="'+ph+'"':'')+' maxlength="12" value="'+v+'"></label>';
+  const cin=(f,x,i,j,lab,ph,m)=>'<input inputmode="'+m+'" maxlength="12" data-i="'+i+'" data-j="'+j+'" data-f="'+f+'" value="'+esc(x[f]??'')+'" placeholder="'+esc(ph||'')+'" aria-label="'+lab+', '+t('set')+' '+(j+1)+'">';
+  const planCell=(x,i,j)=>editing?'<div class="pl">'+cin('w',x,i,j,t('w')+' ('+t('t')+')','50-60','text')+cin('t',x,i,j,t('nreps')+' ('+t('t')+')','6-8','text')+'</div>':'<span class="plan">'+(x.w?esc(x.w):'–')+' × '+(x.t?esc(x.t):'–')+'</span>';
   $('app').innerHTML='<div class="row between"><button data-a="prev" aria-label="'+t('prev')+'">‹</button><input type="date" id="date" aria-label="'+t('date')+'" value="'+date+'"><button data-a="next" aria-label="'+t('next')+'">›</button><button data-a="today">'+t('today')+'</button></div>'+
   '<div class="row between" style="margin-top:12px"><h2>'+parse(date).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})+'</h2><button data-a="edit" class="edbtn'+(editing?' primary':'')+'" aria-pressed="'+editing+'">'+(editing?t('fin'):'✎ '+t('editB'))+'</button></div>'+
   (editing?titleEdit(d):titleStr(d)?'<p class="ttl">'+esc(titleStr(d))+'</p>':'')+'<div id="sum"></div>'+
@@ -222,12 +229,12 @@ function render(){
     const acts='<div class="acts">'+(e.skip?'':'<button class="exb" data-a="cur" data-i="'+i+'" title="'+t('mkCur')+'" aria-label="'+t('mkCur')+'"'+(c?' hidden':'')+'>▶</button><button class="exb" data-a="skip" data-i="'+i+'" title="'+t('skip')+'" aria-label="'+t('skip')+'">⊘</button>')+(editing?'<button data-a="del" data-i="'+i+'">'+t('del')+'</button>':'')+'</div>';
     if(e.skip)return '<section class="card skp" data-card="'+i+'"><div class="row between"><h2>'+esc(e.name)+'</h2>'+acts+'</div><div class="row between" style="margin-top:6px"><small>'+t('skipped')+'</small><button data-a="skip" data-i="'+i+'">'+t('unskip')+'</button></div></section>';
     return '<section class="card '+cls+'" data-card="'+i+'"><div class="row between"><h2>'+esc(e.name)+'</h2>'+acts+'</div>'+(l?'<small>'+esc(l)+'</small>':'')+
-    '<div class="set head"><span>№</span><span>'+t('w')+', '+unit()+'</span><span>'+t('t')+'</span><span>'+t('d')+'</span><span>'+t('ok')+'</span></div>'+
-    e.sets.map((x,j)=>'<div class="set"><b>'+(j+1)+'</b>'+['w','t','d'].map(f=>'<input inputmode="decimal" data-i="'+i+'" data-j="'+j+'" data-f="'+f+'" value="'+esc(x[f])+'" aria-label="'+t(f)+', '+t('set')+' '+(j+1)+'">').join('')+
+    '<div class="set head"><span>№</span><span>'+t('t')+'</span><span>'+t('w')+', '+unit()+'</span><span>'+t('nreps')+'</span><span>'+t('ok')+'</span></div>'+
+    e.sets.map((x,j)=>'<div class="set"><b>'+(j+1)+'</b>'+planCell(x,i,j)+cin('dw',x,i,j,t('w'),x.w,'decimal')+cin('d',x,i,j,t('d'),x.t,'decimal')+
     '<button class="plate '+state(x)+'" data-a="ok" data-i="'+i+'" data-j="'+j+'" aria-label="'+t('ok')+', '+t('set')+' '+(j+1)+'" aria-pressed="'+!!x.ok+'">'+mark(x)+'</button></div>').join('')+
     (editing?'<div class="row" style="margin-top:12px"><button data-a="plus" data-i="'+i+'">'+t('plus')+'</button><button data-a="minus" data-i="'+i+'"'+(e.sets.length<2?' disabled':'')+'>'+t('minus')+'</button></div>':'')+'</section>'}).join('')+
   (!d.ex.length&&before().length?'<p><button data-a="copy">'+t('copy')+'</button></p>':'')+
-  (!d.ex.length&&!editing?'<p><small>'+t('hintEdit')+'</small></p>':'')+(editing?cpBlock(d)+'<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" required maxlength="60" autocomplete="off"></label><div class="wide chips" id="sug"></div>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps)+field('w',t('w')+', '+unit(),'','decimal')+'<button class="primary wide">'+t('add')+'</button></form></section>':'')+
+  (!d.ex.length&&!editing?'<p><small>'+t('hintEdit')+'</small></p>':'')+(editing?cpBlock(d)+'<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" required maxlength="60" autocomplete="off"></label><div class="wide chips" id="sug"></div>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps,'text','6-8')+field('w',t('w')+', '+unit(),'','text','50-60')+'<button class="primary wide">'+t('add')+'</button></form></section>':'')+
   '<label>'+t('note')+'<textarea id="note" rows="3" maxlength="2000">'+esc(d.note)+'</textarea></label>';
   summary();paint();updateSug();
 }
@@ -236,7 +243,7 @@ function clean(src){
   for(const[k,v]of Object.entries(src||{})){
     if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v?.ex))continue;
     const cur=Number.isInteger(v.cur)&&v.cur>=0&&v.cur<v.ex.length?{cur:v.cur}:{};
-    out[k]={...cur,u:Date.now(),tp:cleanTp(v.tp),note:String(v.note||'').slice(0,2000),ex:v.ex.filter(e=>e&&Array.isArray(e.sets)&&e.sets.length).map(e=>({name:String(e.name||'').slice(0,60),skip:!!e.skip,sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),ok:!!x?.ok}))}))};
+    out[k]={...cur,u:Date.now(),tp:cleanTp(v.tp),note:String(v.note||'').slice(0,2000),ex:v.ex.filter(e=>e&&Array.isArray(e.sets)&&e.sets.length).map(e=>({name:String(e.name||'').slice(0,60),skip:!!e.skip,sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),dw:x?.dw!==undefined?s(x.dw):mdw(x),ok:!!x?.ok}))}))};
   }
   return out;
 }
@@ -268,10 +275,10 @@ $('app').addEventListener('click',ev=>{
     if(a==='del'){d.ex.splice(i,1);if(d.cur===i)delete d.cur;else if(d.cur>i)d.cur--}
     if(a==='cur')d.cur=i;
     if(a==='skip'){const e=d.ex[i];e.skip=!e.skip;if(e.skip&&d.cur===i)delete d.cur}
-    if(a==='copy'){if(!d.tp&&days[prev].tp)d.tp={...days[prev].tp};d.ex=days[prev].ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',ok:false}))}))}
-    if(a==='plus'){const x=d.ex[i].sets.at(-1);d.ex[i].sets.push({w:x.w,t:x.t,d:'',ok:false})}
+    if(a==='copy'){if(!d.tp&&days[prev].tp)d.tp={...days[prev].tp};d.ex=days[prev].ex.map(e=>({name:e.name,sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',dw:'',ok:false}))}))}
+    if(a==='plus'){const x=d.ex[i].sets.at(-1);d.ex[i].sets.push({w:x.w,t:x.t,d:'',dw:'',ok:false})}
     if(a==='minus')d.ex[i].sets.pop();
-    if(a==='ok'){const x=d.ex[i].sets[j];x.ok=!x.ok;if(x.ok&&x.d==='')x.d=x.t}
+    if(a==='ok'){const x=d.ex[i].sets[j];x.ok=!x.ok;if(x.ok){if(x.d===''&&rng(x.t)[1])x.d=String(rng(x.t)[0]);if((x.dw===''||x.dw===undefined)&&rng(x.w)[1])x.dw=String(rng(x.w)[0])}}
     save();
   }
   const y=scrollY;render();scrollTo(0,y);
@@ -285,7 +292,7 @@ $('app').addEventListener('input',ev=>{
   else if(el.dataset.f){
     const x=edit().ex[el.dataset.i].sets[el.dataset.j];x[el.dataset.f]=el.value;
     if(el.dataset.f==='d')x.ok=el.value!=='';
-    const p=el.parentNode.querySelector('.plate');p.className='plate '+state(x);p.textContent=mark(x);p.setAttribute('aria-pressed',x.ok);
+    const p=el.closest('.set').querySelector('.plate');p.className='plate '+state(x);p.textContent=mark(x);p.setAttribute('aria-pressed',x.ok);
     save();summary();paint();
   }
 });
@@ -304,7 +311,7 @@ $('app').addEventListener('change',async ev=>{
 $('app').addEventListener('submit',ev=>{
   ev.preventDefault();const f=ev.target.elements,val=n=>f.namedItem(n).value,name=resolve(val('name').trim());if(!name)return;
   const n=Math.min(20,Math.max(1,Math.round(num(val('n')))));
-  edit().ex.push({name,sets:Array.from({length:n},()=>({w:val('w'),t:val('t'),d:'',ok:false}))});
+  edit().ex.push({name,sets:Array.from({length:n},()=>({w:val('w'),t:val('t'),d:'',dw:'',ok:false}))});
   save();render();
 });
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;if(view==='cfg')render()});

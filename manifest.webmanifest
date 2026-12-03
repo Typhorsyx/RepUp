@@ -1,6 +1,7 @@
 {
   "id": "./",
   "name": "RepUp",
+  "lang": "uk",
   "short_name": "RepUp",
   "description": "Щоденник тренувань",
   "start_url": "./",

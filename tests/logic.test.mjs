@@ -1,0 +1,56 @@
+// Необов'язкові тести логіки (для розробки). Потрібен Node і Playwright:
+//   npm i playwright && npx playwright install chromium
+//   node tests/logic.test.mjs
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+const require=createRequire(import.meta.url);
+const {chromium}=require('playwright');
+const url='file://'+path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','index.html');
+let fails=0;const eq=(n,a,b)=>{const ok=JSON.stringify(a)===JSON.stringify(b);if(!ok)fails++;console.log((ok?'ok   ':'FAIL ')+n+(ok?'':'  got '+JSON.stringify(a)+' want '+JSON.stringify(b)))};
+const br=await chromium.launch(),ctx=await br.newContext({acceptDownloads:true}),p=await ctx.newPage(),errs=[];
+p.on('pageerror',e=>errs.push(e.message));
+await p.goto(url);
+const ev=f=>p.evaluate(f);
+// діапазони й кольори
+eq('rng range',await ev(()=>rng('6-8')),[6,8]);
+eq('rng single',await ev(()=>rng('50')),[50,50]);
+eq('rng comma',await ev(()=>rng('52,5')),[52.5,52.5]);
+eq('rng empty',await ev(()=>rng('')),[0,0]);
+const st=await ev(()=>[['6-8',7],['6-8',9],['6-8',2],['6-8',3],['6-8',5],['6-8',0],['',5]].map(([t,d])=>state({ok:true,t,d:String(d)})));
+eq('state',st,['full','over','low','half','mid','fail','full']);
+eq('state not ok',await ev(()=>state({ok:false,t:'5',d:'5'})),'');
+// тоннаж: фактична вага, інакше нижня межа плану
+eq('stats',await ev(()=>stats({ex:[{sets:[{ok:true,w:'50-60',dw:'',d:'3'},{ok:true,w:'50',dw:'55',d:'2'},{ok:false,w:'50',d:'5'}]},{skip:true,sets:[{ok:true,w:'100',d:'1'}]}]})),{all:3,done:2,reps:5,kg:260});
+// захист від «u з майбутнього»
+const u=await ev(()=>{const now=Date.now();return[sane('2026-01-01',{ex:[],u:now+9e9}).u<=now+3e5+1000,sane('2026-01-01',{ex:[],u:123}).u]});
+eq('sane clamps future u',u,[true,123]);
+eq('sane rejects bad key',await ev(()=>sane('bad',{ex:[],u:1})),null);
+// слияние: новіший виграє
+eq('merge newer wins',await ev(()=>{localStorage.clear();own['2026-02-02']={ex:[],note:'old',u:10,tp:{}};const up=RepUpData.merge({'2026-02-02':{ex:[],note:'new',u:20}});return[own['2026-02-02'].note,up]}),['new',[]]);
+eq('merge older → up',await ev(()=>{const up=RepUpData.merge({'2026-02-02':{ex:[],note:'x',u:5}});return[own['2026-02-02'].note,up]}),['new',['2026-02-02']]);
+// налаштування з файлу
+eq('takePrefs ok',await ev(()=>{const r=takePrefs({lang:1,unit:'lb',sets:5,reps:2});return[r,cfg.lang,cfg.unit,cfg.sets,cfg.reps]}),[true,1,'lb',5,2]);
+eq('takePrefs junk',await ev(()=>[takePrefs({lang:9,unit:'x',sets:99,reps:0}),takePrefs(null),cfg.lang]),[false,false,1]);
+// резервні копії та експорт
+await ev(()=>{localStorage.setItem(BAK+'abc',JSON.stringify({'2026-03-03':{ex:[]}}));view='cfg';render()});
+eq('backup card shown',await ev(()=>!!document.querySelector('[data-a=bakx]')),true);
+const [d1]=await Promise.all([p.waitForEvent('download'),p.click('[data-a=export]')]);
+const exp=JSON.parse(await (await import('node:fs/promises')).readFile(await d1.path(),'utf8'));
+eq('export has prefs',[exp.v,Object.keys(exp.prefs)],[2,['lang','unit','sets','reps']]);
+const [d2]=await Promise.all([p.waitForEvent('download'),p.click('[data-a=bakx]')]);
+eq('backup export',Object.keys(JSON.parse(await (await import('node:fs/promises')).readFile(await d2.path(),'utf8')).days),['2026-03-03']);
+await p.click('[data-a=bakd]');await p.click('[data-a=bakd]');
+eq('backup deleted',await ev(()=>[baks().length,!!document.querySelector('[data-a=bakx]')]),[0,false]);
+// інтерфейс: створити вправу й відмітити підхід
+await ev(()=>{cfg.lang=0;write(SKEY,cfg);view='day';date='2026-04-04';render()});
+await p.click('[data-a=edit]');
+await p.fill('#add [name=name]','Ривок');await p.fill('#add [name=t]','3');await p.fill('#add [name=w]','50');await p.fill('#add [name=n]','2');
+await p.click('#add button.primary');
+await p.click('[data-a=edit]');
+await p.click('[data-a=ok][data-j="0"]');
+eq('ui set done',await ev(()=>[days['2026-04-04'].ex[0].sets.map(x=>x.ok),days['2026-04-04'].ex[0].sets[0].d,stats(days['2026-04-04']).kg]),[[true,false],'3',150]);
+eq('version',await ev(()=>document.body.innerText.includes('RepUp')&&true),true);
+eq('no page errors',errs,[]);
+await br.close();
+console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);

@@ -33,9 +33,13 @@ sentTitle:['Надіслані заявки','Sent requests','Отправлен
 sentOk:['Заявку надіслано. Друг має її прийняти.','Request sent. Your friend has to accept it.','Заявка отправлена. Друг должен её принять.'],
 already:['Заявку вже надіслано.','Request already sent.','Заявка уже отправлена.'],
 nowFriend:['тепер у ваших друзях.','is now your friend.','теперь в ваших друзьях.'],declined:['заявку відхилено.','request declined.','заявка отклонена.'],
-eGen:['Щось пішло не так. Спробуйте ще раз.','Something went wrong. Try again.','Что-то пошло не так. Попробуйте ещё раз.']};
+eGen:['Щось пішло не так. Спробуйте ще раз.','Something went wrong. Try again.','Что-то пошло не так. Попробуйте ещё раз.'],
+block:['Заблокувати','Block','Заблокировать'],unblock:['Розблокувати','Unblock','Разблокировать'],blockedTitle:['Заблоковані','Blocked','Заблокированные'],
+blockedHint:['Заблоковані не можуть надсилати вам заявки. Відхилена заявка тимчасово (на 3 дні) не дозволяє надсилати нові.','Blocked people can’t send you requests. A declined request also pauses new ones for 3 days.','Заблокированные не могут отправлять вам заявки. Отклонённая заявка также временно (на 3 дня) не даёт отправлять новые.'],
+noSend:['Заявку не надіслано.','The request was not sent.','Заявка не отправлена.'],rmByFr:['прибрав(ла) вас із друзів.','removed you from friends.','убрал(а) вас из друзей.']};
+const HARD=8e15,PAUSE=3*864e5,BLOCK_UNTIL=8.64e15;
 let L=0,host=null,F=null,started=false,wired=false;
-const S={mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:null,fr:[],st:'init',ready:false,busy:false,rm:null,open:null,req:[],sent:[]};
+const S={mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:null,fr:[],st:'init',ready:false,busy:false,rm:null,open:null,req:[],sent:[],blocked:[]};
 const t=k=>T[k][L],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=c=>c.slice(0,4)+'-'+c.slice(4);
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>AL[b%32]).join('');
 const sortFr=()=>S.fr.sort((a,b)=>String(a.name).localeCompare(b.name));
@@ -51,15 +55,15 @@ async function start(){
   draw();
 }
 async function onUser(u){
-  S.user=u;S.me=null;S.fr=[];S.sent=[];S.req=[];
+  S.user=u;S.me=null;S.fr=[];S.sent=[];S.req=[];S.blocked=[];
   if(!u){stopSync();stopSocial();window.RepUpData?.leave()}
   if(u){try{await profile(u);await friends()}catch(e){S.msg=t('eGen')}}
   S.ready=true;draw();
   if(u&&S.me){startSync();startSocial()}
 }
 // ---- заявки в друзі
-const so={u1:null,u2:null,busy:new Set()},badge=()=>window.RepUpData?.badge?.(S.req.length);
-function stopSocial(){so.u1?.();so.u2?.();so.u1=so.u2=null;S.req=[];badge()}
+const so={u1:null,u2:null,u3:null,busy:new Set()},badge=()=>window.RepUpData?.badge?.(S.req.length);
+function stopSocial(){so.u1?.();so.u2?.();so.u3?.();so.u1=so.u2=so.u3=null;S.req=[];badge()}
 function startSocial(){
   stopSocial();const{Fs,db}=F,me=S.user.uid;
   so.u1=Fs.onSnapshot(Fs.collection(db,'users',me,'requests'),async snap=>{
@@ -68,12 +72,33 @@ function startSocial(){
       try{const c=await Fs.getDoc(Fs.doc(db,'codes',String(r.code)));if(c.exists()&&c.data().uid===d.id)list.push({uid:d.id,code:r.code,name:c.data().name})}catch(e){}}));
     S.req=list.sort((a,b)=>String(a.name).localeCompare(b.name));badge();draw()},()=>{});
   so.u2=Fs.onSnapshot(Fs.collection(db,'users',me,'accepts'),async snap=>{for(const d of snap.docs)await takeAccept(d)},()=>{});
+  so.u3=Fs.onSnapshot(Fs.collection(db,'users',me,'removals'),async snap=>{for(const d of snap.docs)await takeRemoval(d)},()=>{});
+}
+// друг прибрав мене зі своїх друзів: прибираю його у себе й відкликаю свої права для нього
+async function takeRemoval(d){
+  const key='r'+d.id;if(so.busy.has(key))return;so.busy.add(key);
+  try{const{Fs,db}=F,me=S.user.uid,f=S.fr.find(x=>x.uid===d.id),at=+d.data().at||0,added=f?.addedAt?.toMillis?.()||0;
+    if(f&&!(added&&at&&at<added)){      // позначка старіша за поточну дружбу — ігнорую
+      await Fs.deleteDoc(Fs.doc(db,'users',me,'friends',f.code));
+      try{await Fs.deleteDoc(Fs.doc(db,'users',me,'grants',f.uid))}catch(e){}
+      S.fr=S.fr.filter(x=>x!==f);if(S.open===f.code)S.open=null;S.msg=f.name+' '+t('rmByFr');
+    }
+    await Fs.deleteDoc(Fs.doc(db,'users',me,'removals',d.id));draw();
+  }catch(e){}finally{so.busy.delete(key)}
+}
+// скасувати старі позначки «прибрав зі списку» між нами (після нової дружби)
+async function clearRemovals(other){
+  const{Fs,db}=F,me=S.user.uid;
+  try{await Fs.deleteDoc(Fs.doc(db,'users',other,'removals',me))}catch(e){}
+  try{await Fs.deleteDoc(Fs.doc(db,'users',me,'removals',other))}catch(e){}
 }
 async function acceptReq(r){
   const{Fs,db}=F,me=S.user.uid;
+  await clearRemovals(r.uid);
   await Fs.setDoc(Fs.doc(db,'users',r.uid,'accepts',me),{uid:me,code:S.me.code,name:S.me.name});
   await Fs.setDoc(Fs.doc(db,'users',me,'friends',r.code),{uid:r.uid,name:r.name,addedAt:Fs.serverTimestamp()});
   await Fs.deleteDoc(Fs.doc(db,'users',me,'requests',r.uid));
+  try{await Fs.deleteDoc(Fs.doc(db,'users',me,'blocked',r.uid))}catch(e){}
   if(!S.fr.some(f=>f.uid===r.uid))S.fr.push({code:r.code,uid:r.uid,name:r.name});
   S.req=S.req.filter(x=>x.uid!==r.uid);sortFr();await grants();badge();
 }
@@ -83,6 +108,7 @@ async function takeAccept(d){
   try{const{Fs,db}=F,me=S.user.uid,a=d.data();
     const c=await Fs.getDoc(Fs.doc(db,'codes',String(a.code)));
     if(c.exists()&&c.data().uid===d.id){
+      await clearRemovals(d.id);
       await Fs.setDoc(Fs.doc(db,'users',me,'friends',a.code),{uid:d.id,name:c.data().name,addedAt:Fs.serverTimestamp()});
       if(!S.fr.some(f=>f.uid===d.id))S.fr.push({code:a.code,uid:d.id,name:c.data().name});
       S.msg=c.data().name+' '+t('nowFriend');sortFr();await grants();
@@ -92,6 +118,13 @@ async function takeAccept(d){
     S.sent=S.sent.filter(x=>x.uid!==d.id);draw();
   }catch(e){}finally{so.busy.delete(d.id)}
 }
+// чорний список (until дуже далеко) і «паузи» після відхилених заявок; прострочені паузи прибираю
+async function loadBlocked(){
+  const{Fs,db}=F,s=await Fs.getDocs(Fs.collection(db,'users',S.user.uid,'blocked')),now=Date.now();
+  s.docs.forEach(d=>{if(+d.data().until<now)Fs.deleteDoc(d.ref).catch(()=>{})});
+  S.blocked=s.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>+x.until>=HARD).sort((a,b)=>String(a.name).localeCompare(b.name));
+}
+const hold=(r,until)=>F.Fs.setDoc(F.Fs.doc(F.db,'users',S.user.uid,'blocked',r.uid),{uid:r.uid,code:r.code,name:r.name,until,at:Date.now()});
 async function loadSent(){
   const{Fs,db}=F,s=await Fs.getDocs(Fs.collection(db,'users',S.user.uid,'sent'));
   S.sent=s.docs.map(d=>({uid:d.id,...d.data()}));await checkSent();
@@ -131,8 +164,7 @@ async function pushPrefs(){const D=window.RepUpData;if(!D||!S.user||!F)return;tr
 function startSync(){
   const D=window.RepUpData;if(!D||!F||!S.user)return;stopSync();
   const uid=S.user.uid,{Fs,db}=F,col=Fs.collection(db,'users',uid,'days');
-  const last=localStorage.getItem('repup-sync-uid');if(last&&last!==uid)D.swap(last);
-  localStorage.setItem('repup-sync-uid',uid);
+  try{const last=localStorage.getItem('repup-sync-uid');if(last&&last!==uid)D.swap(last);localStorage.setItem('repup-sync-uid',uid)}catch(e){}
   sy.st='wait';
   D.onSave=k=>{sy.dirty.add(k);clearTimeout(sy.timer);sy.timer=setTimeout(pushDays,600)};
   D.onPrefs=()=>{clearTimeout(sy.ptimer);sy.ptimer=setTimeout(pushPrefs,600)};
@@ -175,7 +207,7 @@ async function friends(){
   S.fr=s.docs.map(d=>({code:d.id,...d.data()}));sortFr();draw();
   await Promise.all(S.fr.map(async f=>{try{const c=await Fs.getDoc(Fs.doc(db,'codes',f.code));
     if(c.exists()&&c.data().name!==f.name){f.name=c.data().name;await Fs.updateDoc(Fs.doc(col,f.code),{name:f.name})}}catch(e){}}));
-  sortFr();await grants();await loadSent();
+  sortFr();await grants();await loadSent();try{await loadBlocked()}catch(e){}
 }
 async function run(fn){
   if(S.busy)return;S.busy=true;S.msg='';draw();
@@ -203,12 +235,22 @@ const acts={
     if(inc){await acceptReq(inc);S.add='';S.msg=t('added');return}          // він уже надіслав заявку мені
     const sentRef=Fs.doc(db,'users',me,'sent',to);
     if(S.sent.some(x=>x.uid===to)){S.msg=t('already');return}
-    if(!(await Fs.getDoc(Fs.doc(db,'users',to,'requests',me))).exists())
-      await Fs.setDoc(Fs.doc(db,'users',to,'requests',me),{uid:me,code:S.me.code,name:S.me.name,at:Date.now()});
+    await clearRemovals(to);
+    if(!(await Fs.getDoc(Fs.doc(db,'users',to,'requests',me))).exists()){
+      try{await Fs.setDoc(Fs.doc(db,'users',to,'requests',me),{uid:me,code:S.me.code,name:S.me.name,at:Date.now()})}
+      catch(e){S.msg=/permission/.test(e?.code||'')?t('noSend'):errMsg(e);return}      // заблокований або заявка на паузі
+    }
     await Fs.setDoc(sentRef,{uid:to,code,name,at:Date.now()});
     S.sent.push({uid:to,code,name,at:Date.now()});S.add='';S.msg=t('sentOk')}),
   accept:b=>run(async()=>{const r=S.req.find(x=>x.uid===b.dataset.u);if(r){await acceptReq(r);S.msg=t('added')}}),
-  decline:b=>run(async()=>{await F.Fs.deleteDoc(F.Fs.doc(F.db,'users',S.user.uid,'requests',b.dataset.u));S.req=S.req.filter(x=>x.uid!==b.dataset.u);badge()}),
+  decline:b=>run(async()=>{const r=S.req.find(x=>x.uid===b.dataset.u);
+    if(r)try{await hold(r,Date.now()+PAUSE)}catch(e){}      // пауза: нові заявки від нього кілька днів не пройдуть
+    await F.Fs.deleteDoc(F.Fs.doc(F.db,'users',S.user.uid,'requests',b.dataset.u));S.req=S.req.filter(x=>x.uid!==b.dataset.u);badge()}),
+  block:b=>run(async()=>{const r=S.req.find(x=>x.uid===b.dataset.u);if(!r)return;
+    await hold(r,BLOCK_UNTIL);
+    await F.Fs.deleteDoc(F.Fs.doc(F.db,'users',S.user.uid,'requests',r.uid));
+    S.req=S.req.filter(x=>x.uid!==r.uid);S.blocked=S.blocked.filter(x=>x.uid!==r.uid).concat([{uid:r.uid,code:r.code,name:r.name,until:BLOCK_UNTIL}]);badge()}),
+  unblock:b=>run(async()=>{await F.Fs.deleteDoc(F.Fs.doc(F.db,'users',S.user.uid,'blocked',b.dataset.u));S.blocked=S.blocked.filter(x=>x.uid!==b.dataset.u)}),
   cancel:b=>run(async()=>{const u=b.dataset.u,{Fs,db}=F;try{await Fs.deleteDoc(Fs.doc(db,'users',u,'requests',S.user.uid))}catch(e){}
     await Fs.deleteDoc(Fs.doc(db,'users',S.user.uid,'sent',u));S.sent=S.sent.filter(x=>x.uid!==u)}),
   syncNow:()=>run(async()=>{const D=window.RepUpData,{Fs,db}=F;sy.st='wait';
@@ -220,7 +262,9 @@ const acts={
     if(S.rm!==c){S.rm=c;draw();setTimeout(()=>{if(S.rm===c){S.rm=null;draw()}},3000);return}
     S.rm=null;run(async()=>{const f=S.fr.find(x=>x.code===c),{Fs,db}=F;
       if(f?.uid)try{await Fs.deleteDoc(Fs.doc(db,'users',S.user.uid,'grants',f.uid))}catch(e){}
-      await Fs.deleteDoc(Fs.doc(db,'users',S.user.uid,'friends',c));S.fr=S.fr.filter(x=>x.code!==c)})}
+      await Fs.deleteDoc(Fs.doc(db,'users',S.user.uid,'friends',c));S.fr=S.fr.filter(x=>x.code!==c);
+      // повідомляю друга, щоб і в нього я зник зі списку
+      if(f?.uid)try{await Fs.setDoc(Fs.doc(db,'users',f.uid,'removals',S.user.uid),{uid:S.user.uid,at:Date.now()})}catch(e){}})}
 };
 const inp=(k,label,type,ac)=>'<label>'+label+'<input data-in="'+k+'" type="'+type+'" autocomplete="'+ac+'"'+(k==='email'?' inputmode="email" autocapitalize="off"':'')+' value="'+esc(S[k])+'"></label>';
 const pl=g=>g?[g.view&&t('sv'),g.add&&t('sa'),g.edit&&t('se')].filter(Boolean).join(', '):'';
@@ -232,7 +276,8 @@ function friendRow(f,d){
     '<button data-ac="perm" data-c="'+f.code+'" aria-expanded="'+o+'">'+t('permBtn')+(pl(g)?' · '+pl(g):'')+(o?' ▴':' ▾')+'</button>'+
     (o?ck('view',t('pView'))+ck('add',t('pAdd'))+ck('edit',t('pEdit'))+'<small>'+t('permHint')+'</small>':'')+'</div>';
 }
-const reqCard=d=>S.req.length?'<section class="card stack"><h2>'+t('reqTitle')+' · '+S.req.length+'</h2>'+S.req.map(r=>'<div class="row between"><div><b>'+esc(r.name)+'</b><br><small>'+fmt(r.code)+'</small></div><div class="row"><button class="primary" data-ac="accept" data-u="'+r.uid+'"'+d+'>'+t('accept')+'</button><button data-ac="decline" data-u="'+r.uid+'"'+d+'>'+t('decline')+'</button></div></div>').join('')+'</section>':'';
+const reqCard=d=>S.req.length?'<section class="card stack"><h2>'+t('reqTitle')+' · '+S.req.length+'</h2>'+S.req.map(r=>'<div class="stack" style="border-top:1px solid var(--line);padding-top:10px"><div><b>'+esc(r.name)+'</b><br><small>'+fmt(r.code)+'</small></div><div class="row" style="flex-wrap:wrap"><button class="primary" data-ac="accept" data-u="'+r.uid+'"'+d+'>'+t('accept')+'</button><button data-ac="decline" data-u="'+r.uid+'"'+d+'>'+t('decline')+'</button><button data-ac="block" data-u="'+r.uid+'"'+d+'>'+t('block')+'</button></div></div>').join('')+'</section>':'';
+const blockedRows=d=>S.blocked.length?'<h2 style="margin-top:8px">'+t('blockedTitle')+'</h2>'+S.blocked.map(x=>'<div class="row between"><div><b>'+esc(x.name)+'</b><br><small>'+fmt(String(x.code||'????????'))+'</small></div><button data-ac="unblock" data-u="'+x.uid+'"'+d+'>'+t('unblock')+'</button></div>').join('')+'<small>'+t('blockedHint')+'</small>':'';
 const sentRows=d=>S.sent.length?'<h2 style="margin-top:8px">'+t('sentTitle')+'</h2>'+S.sent.map(x=>'<div class="row between"><div><b>'+esc(x.name)+'</b><br><small>'+fmt(x.code)+' · '+t('waiting')+'</small></div><button data-ac="cancel" data-u="'+x.uid+'"'+d+'>'+t('cancel')+'</button></div>').join(''):'';
 function html(){
   if(S.st==='off')return '<p>'+t('off')+'</p>';
@@ -247,7 +292,7 @@ function html(){
   return '<section class="card stack"><small>'+esc(S.user.email||'')+'</small><div><small>'+t('yourId')+'</small><div class="num" style="font-size:36px;letter-spacing:.06em">'+fmt(S.me.code)+'</div></div>'+
     '<button data-ac="copy">'+t('copy')+'</button>'+inp('nn',t('name'),'text','nickname')+'<button data-ac="saveName"'+d+'>'+t('saveName')+'</button>'+(sy.st!=='off'?'<small>'+t(sy.st==='ok'?'cloudOk':sy.st==='wait'?'syncing':'cloudErr')+(sy.st==='ok'&&sy.last?' · '+t('lastSync')+' '+new Date(sy.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'</small><button data-ac="syncNow"'+d+'>'+t('syncNow')+'</button>':'')+'</section>'+
     reqCard(d)+'<section class="card stack"><h2>'+t('friends')+'</h2><div class="row"><input data-in="add" aria-label="'+t('addPh')+'" placeholder="'+t('addPh')+'" autocapitalize="characters" autocomplete="off" value="'+esc(S.add)+'"><button class="primary" data-ac="add"'+d+'>'+t('addBtn')+'</button></div>'+m+
-    (S.fr.length?S.fr.map(f=>friendRow(f,d)).join(''):'<small>'+t('noFr')+'</small>')+sentRows(d)+'</section>'+
+    (S.fr.length?S.fr.map(f=>friendRow(f,d)).join(''):'<small>'+t('noFr')+'</small>')+sentRows(d)+blockedRows(d)+'</section>'+
     '<button data-ac="out">'+t('out')+'</button>';
 }
 function draw(){if(host?.isConnected&&host.dataset.v==='fr')host.innerHTML=html()}

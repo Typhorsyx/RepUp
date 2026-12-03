@@ -76,7 +76,7 @@ select{font:inherit;color:inherit;width:100%;background:color-mix(in srgb,var(--
 <div id="app"></div>
 </main>
 <script>
-const KEY='workout-days',SKEY='repup-settings',root=document.documentElement,hosted=!!window.claude,hostTheme=root.getAttribute('data-theme');
+const KEY='workout-days',SKEY='repup-settings',BAK='workout-days-bak-',root=document.documentElement;
 // кожен рядок: [укр, eng, рус]
 const T={fr:['Друзі','Friends','Друзья'],day:['Тренування','Workout','Тренировка'],hist:['Історія','History','История'],cfg:['Налаштування','Settings','Настройки'],
 sets:['підходи','sets','подходы'],reps:['повтори (КПШ)','total reps','повторы (КПШ)'],ton:['тоннаж','volume','тоннаж'],
@@ -89,18 +89,19 @@ lang:['Мова','Language','Язык'],theme:['Тема','Theme','Тема'],au
 unit:['Одиниці ваги','Weight unit','Единицы веса'],unitHint:['Змінюється лише підпис, числа не перераховуються.','Only the label changes; numbers are not converted.','Меняется только подпись, числа не пересчитываются.'],
 dsets:['Підходів за замовчуванням','Default sets','Подходов по умолчанию'],dreps:['Повторів за замовчуванням','Default reps','Повторов по умолчанию'],
 data:['Дані','Data','Данные'],exp:['Експортувати дані','Export data','Экспорт данных'],imp:['Імпортувати з файлу','Import from file','Импорт из файла'],
-impHint:['Дні з файлу замінять ті самі дати, інші залишаться.','Days in the file replace the same dates; others stay.','Дни из файла заменят те же даты, остальные останутся.'],
+impHint:['Дні з файлу замінять ті самі дати, інші залишаться. Налаштування з файлу теж застосуються.','Days in the file replace the same dates; others stay. Settings in the file are applied too.','Дни из файла заменят те же даты, остальные останутся. Настройки из файла тоже применятся.'],
 imported:['Імпортовано днів','Days imported','Импортировано дней'],bad:['Не вдалося прочитати файл. Оберіть файл експорту RepUp.','Couldn’t read the file. Choose a RepUp export.','Не удалось прочитать файл. Выберите файл экспорта RepUp.'],
 expFail:['Файл не збережено.','The file was not saved.','Файл не сохранён.'],wipe:['Видалити всі дані','Delete all data','Удалить все данные'],
 install:['Встановити додаток','Install app','Установить приложение'],hint:['Android: меню Chrome → «Встановити додаток». iPhone: Safari → «Поділитися» → «На початковий екран».','Android: Chrome menu → Install app. iPhone: Safari → Share → Add to Home Screen.','Android: меню Chrome → «Установить приложение». iPhone: Safari → «Поделиться» → «На экран Домой».'],
-local:['Зберігається на цьому пристрої','Saved on this device','Хранится на этом устройстве'],saved:['Збережено у вашому акаунті','Saved to your account','Сохранено в вашем аккаунте'],fail:['Синхронізація недоступна. Дані є на цьому пристрої.','Sync unavailable. Data is on this device.','Синхронизация недоступна. Данные есть на этом устройстве.']};
+local:['Зберігається на цьому пристрої','Saved on this device','Хранится на этом устройстве']};
 Object.assign(T,{editB:['Редагувати','Edit','Редактировать'],fin:['Готово','Done','Готово'],ttl:['Назва тренування','Workout title','Название тренировки'],kind:['Тип','Type','Тип'],style:['Стиль','Style','Стиль'],
 custom:['Своє…','Custom…','Своё…'],customPh:['Своя назва','Your text','Своё название'],planned:['План','Planned','План'],cpTo:['Скопіювати це тренування на дату','Copy this workout to date','Скопировать эту тренировку на дату'],cp:['Скопіювати','Copy','Скопировать'],copied:['Скопійовано на','Copied to','Скопировано на'],
 mkCur:['Зробити поточною','Make current','Сделать текущим'],skip:['Пропустити сьогодні','Skip today','Пропустить сегодня'],unskip:['Повернути вправу','Restore exercise','Вернуть упражнение'],skipped:['Пропущено сьогодні','Skipped today','Пропущено сегодня'],
 hintEdit:['Натисніть «✎ Редагувати», щоб скласти тренування.','Tap “✎ Edit” to build the workout.','Нажмите «✎ Редактировать», чтобы составить тренировку.']});
 Object.assign(T,{vOf:['Тренування друга','Friend’s workouts','Тренировки друга'],vBack:['← Назад','← Back','← Назад'],pv:['перегляд','view','просмотр'],pa:['додавання','add','добавление'],pe:['редагування','edit','редактирование'],
 wfail:['Не вдалося зберегти зміни','Could not save changes','Не удалось сохранить изменения'],roHint:['Лише перегляд: у вас немає прав змінювати цей день.','View only: you can’t change this day.','Только просмотр: у вас нет прав менять этот день.']});
-Object.assign(T,{leg:['Кольори підходів','Set colors','Цвета подходов'],
+Object.assign(T,{bak:['Копія даних попереднього акаунта','Backup of the previous account’s data','Копия данных предыдущего аккаунта'],bakHint:['Створюється, коли на цьому пристрої входите в інший акаунт. Збережіть її у файл і імпортуйте, куди потрібно.','Created when you sign in to another account on this device. Save it to a file and import it where needed.','Создаётся, когда на этом устройстве входите в другой аккаунт. Сохраните её в файл и импортируйте, куда нужно.'],bakSave:['У файл','To file','В файл'],
+leg:['Кольори підходів','Set colors','Цвета подходов'],
 lg_fail:['0 повторів','0 reps','0 повторов'],lg_low:['менше половини плану','under half of the plan','меньше половины плана'],lg_half:['рівно половина плану','exactly half of the plan','ровно половина плана'],
 lg_mid:['більше половини, але менше плану','over half, but under the plan','больше половины, но меньше плана'],lg_full:['за планом','as planned','по плану'],lg_over:['більше за план','above the plan','больше плана']});
 const KINDS={snatch:['Ривок','Snatch','Рывок'],cj:['Поштовх','Clean & jerk','Толчок'],combo:['Комбінована','Combined','Комбинированная'],intro:['Вхідна (після перерви)','Re-entry (after a break)','Вводная (после перерыва)']};
@@ -120,13 +121,12 @@ const num=v=>Math.max(0,parseFloat(String(v).replace(',','.'))||0);
 const rng=v=>{const a=(String(v??'').replace(/,/g,'.').match(/\d+(?:\.\d+)?/g)||[]).slice(0,2).map(Number);return a.length?[Math.min(...a),Math.max(...a)]:[0,0]};
 const mdw=x=>{const w=String(x?.w??''),r=rng(w);return x?.ok&&r[0]&&r[0]===r[1]?w:''};
 const wt=x=>x.dw!==undefined&&x.dw!==''?num(x.dw):rng(x.w)[0];
-let days=read(KEY),date=iso(new Date()),view='day',remote=null,timer,busy=false,status='local',msg='',dl=null,prompt_=null,editing=false;
+let days=read(KEY),date=iso(new Date()),view='day',msg='',prompt_=null,editing=false;
 Object.values(days).forEach(v=>v?.ex?.forEach(e=>e?.sets?.forEach(x=>{if(x.dw===undefined)x.dw=mdw(x)})));
-const dirty=new Set();
 // ---- режим «тренування друга» і хмарна синхронізація (керує accounts.js)
 let own=days,viewing=null,ownDate=date,vTimer=0;const vDirty=new Set();
 const typing=()=>!!document.activeElement?.matches?.('input,textarea,select');
-const sane=(k,v)=>{const c=clean({[k]:v})[k];if(!c)return null;c.u=+v.u||0;if(typeof v.by==='string')c.by=v.by.slice(0,40);return c};
+const sane=(k,v)=>{const c=clean({[k]:v})[k];if(!c)return null;c.u=Math.min(+v.u||0,Date.now()+3e5);if(typeof v.by==='string')c.by=v.by.slice(0,40);return c};
 const canWrite=(k=date)=>{if(!viewing)return true;const d=days[k],p=viewing.perm;return d?!!(p.edit||(p.add&&d.by===viewing.me)):!!p.add};
 const ro=()=>!!viewing&&!canWrite();
 const permTxt=p=>[p.view&&t('pv'),p.add&&t('pa'),p.edit&&t('pe')].filter(Boolean).join(' · ');
@@ -180,16 +180,9 @@ function copyTo(){const to=$('cpDate').value,src=day();if(!to||to===date)return;
 function edit(){const d=days[date]||(days[date]={...day(),...(viewing?{by:viewing.me}:{})});d.u=Date.now();return d}
 function save(k=date){
   if(viewing){vDirty.add(k);clearTimeout(vTimer);vTimer=setTimeout(()=>vFlush(),500);return}
-  write(KEY,days);dirty.add(k);clearTimeout(timer);timer=setTimeout(flush,700);window.RepUpData?.onSave?.(k)}
-function setStatus(k){status=k;if($('status'))$('status').textContent=t(k)}
-async function flush(){
-  if(!remote||busy)return;busy=true;
-  try{for(const k of [...dirty]){dirty.delete(k);try{await remote.doc('d-'+k).set(days[k])}catch(e){dirty.add(k);throw e}}setStatus('saved')}
-  catch(e){setStatus('fail')}
-  busy=false;if(dirty.size&&status==='saved')flush();
-}
+  write(KEY,days);window.RepUpData?.onSave?.(k)}
 function theme(){
-  const v=cfg.theme==='auto'?hostTheme:cfg.theme;
+  const v=cfg.theme==='auto'?null:cfg.theme;
   v?root.setAttribute('data-theme',v):root.removeAttribute('data-theme');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim());
 }
@@ -257,9 +250,12 @@ const range=n=>Array.from({length:n},(_,i)=>[i+1,i+1]);
 function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
   opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+legend()+
-  '<section class="card stack"><h2>'+t('data')+'</h2><small id="status">'+t(status)+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  (hosted?'':'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section>')+'<small>RepUp 0.11</small>';
+  '<section class="card stack"><h2>'+t('data')+'</h2><small>'+t('local')+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
+  bakCard()+'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section><small>RepUp 0.13</small>';
 }
+// копії даних попередніх акаунтів (створює accounts.js при вході в інший акаунт)
+function baks(){const r=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(BAK))r.push([k,Object.keys(JSON.parse(localStorage.getItem(k))||{}).length])}}catch(e){}return r.sort()}
+function bakCard(){const b=baks();return b.length?'<section class="card stack"><h2>'+t('bak')+'</h2><small>'+t('bakHint')+'</small>'+b.map(([k,n])=>'<div class="row between"><small>'+n+' '+['дн.','days','дн.'][cfg.lang]+'</small><div class="row"><button data-a="bakx" data-k="'+esc(k)+'">'+t('bakSave')+'</button><button data-a="bakd" data-k="'+esc(k)+'">'+t('del')+'</button></div></div>').join('')+'</section>':''}
 function render(){render0();if(viewing&&(view==='day'||view==='hist')){$('app').insertAdjacentHTML('afterbegin',vBanner());if(ro())lock()}}
 function render0(){
   root.lang=['uk','en','ru'][cfg.lang];
@@ -301,15 +297,25 @@ function clean(src){
   }
   return out;
 }
-async function exportData(){
-  const data=JSON.stringify({app:'RepUp',v:1,days},null,1),filename='repup-'+iso(new Date())+'.json';
-  try{
-    if(dl)await dl.save({filename,data});
-    else if(hosted)throw 0;
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-    msg='';
-  }catch(e){msg=t('expFail')}
+function saveFile(data,filename){
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg=''}
+  catch(e){msg=t('expFail')}
   render();
+}
+const exportData=()=>{if(!viewing)saveFile(JSON.stringify({app:'RepUp',v:2,days,prefs:{lang:cfg.lang,unit:cfg.unit,sets:cfg.sets,reps:cfg.reps}},null,1),'repup-'+iso(new Date())+'.json')};
+function exportBak(k){
+  if(!k.startsWith(BAK))return;
+  try{saveFile(JSON.stringify({app:'RepUp',v:2,days:JSON.parse(localStorage.getItem(k))||{}},null,1),'repup-backup-'+iso(new Date())+'.json')}catch(e){msg=t('expFail');render()}
+}
+// налаштування з файлу: лише допустимі значення
+function takePrefs(p){
+  if(!p||typeof p!=='object')return false;const n={};
+  if([0,1,2].includes(+p.lang))n.lang=+p.lang;
+  if(p.unit==='kg'||p.unit==='lb')n.unit=p.unit;
+  if(Number.isInteger(+p.sets)&&+p.sets>=1&&+p.sets<=10)n.sets=+p.sets;
+  if(Number.isInteger(+p.reps)&&+p.reps>=1&&+p.reps<=20)n.reps=+p.reps;
+  if(!Object.keys(n).length)return false;
+  Object.assign(cfg,n,{pu:Date.now()});write(SKEY,cfg);theme();window.RepUpData?.onPrefs?.();return true;
 }
 ['Day','Hist','Set','Fr'].forEach((n,i)=>$('tab'+n).onclick=()=>{const nv=['day','hist','cfg','fr'][i];if(viewing&&(nv==='cfg'||nv==='fr'))leaveFriend(true);view=nv;msg='';render()});
 $('app').addEventListener('click',ev=>{
@@ -320,10 +326,12 @@ $('app').addEventListener('click',ev=>{
   if(viewing&&!['prev','next','today','open'].includes(a)&&!canWrite())return;
   if(a!=='cp')msg='';if(a==='edit'){editing=!editing;render();return}if(a==='cp')return copyTo();
   if(a==='export')return exportData();
+  if(a==='bakx')return exportBak(b.dataset.k);
   if(a==='install'){prompt_?.prompt();prompt_=null;return}
-  if((a==='del'||a==='wipe')&&!b.dataset.sure){const old=b.textContent;b.dataset.sure=1;b.textContent=t('sure');b.classList.add('fail');setTimeout(()=>{delete b.dataset.sure;b.textContent=old;b.classList.remove('fail')},3000);return}
+  if((a==='del'||a==='wipe'||a==='bakd')&&!b.dataset.sure){const old=b.textContent;b.dataset.sure=1;b.textContent=t('sure');b.classList.add('fail');setTimeout(()=>{delete b.dataset.sure;b.textContent=old;b.classList.remove('fail')},3000);return}
   if(a==='prev'||a==='next'){const x=parse(date);x.setDate(x.getDate()+(a==='next'?1:-1));date=iso(x)}
   else if(a==='today')date=iso(new Date());
+  else if(a==='bakd'){if(b.dataset.k.startsWith(BAK))try{localStorage.removeItem(b.dataset.k)}catch(e){}}
   else if(a==='open'){date=b.dataset.k;view='day'}
   else if(a==='wipe'){Object.keys(days).forEach(k=>{days[k]={ex:[],note:'',u:Date.now()};save(k)})}
   else{
@@ -358,8 +366,8 @@ $('app').addEventListener('change',async ev=>{
   else if(el.dataset.tp){const d=edit();d.tp=d.tp||{};d.tp[el.dataset.tp]=el.value;save();render()}
   else if(k){cfg[k]=['lang','sets','reps'].includes(k)?+el.value:el.value;if(k!=='theme')cfg.pu=Date.now();write(SKEY,cfg);theme();render();if(k!=='theme')window.RepUpData?.onPrefs?.()}
   else if(el.id==='file'&&el.files[0]){
-    try{const got=clean(JSON.parse(await el.files[0].text()).days),keys=Object.keys(got);if(!keys.length)throw 0;
-      keys.forEach(k=>{days[k]=got[k];save(k)});msg=t('imported')+': '+keys.length}
+    try{const j=JSON.parse(await el.files[0].text()),got=clean(j.days),keys=Object.keys(got);if(!keys.length)throw 0;
+      keys.forEach(k=>{days[k]=got[k];save(k)});takePrefs(j.prefs);msg=t('imported')+': '+keys.length}
     catch(e){msg=t('bad')}
     render();
   }
@@ -373,21 +381,7 @@ $('app').addEventListener('submit',ev=>{
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;if(view==='cfg')render()});
 theme();render();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
-if(!hosted&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{
-  try{
-    if(!window.claude?.use)return;
-    claude.use('downloads').then(x=>dl=x);
-    const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-    const id=user&&await user.id();if(!db||!id)return;
-    const col=db.collection('data/users/'+id),snap=await col.limit(1000).get(),seen={};
-    snap.docs.forEach(s=>{if(!s.id.startsWith('d-'))return;const k=s.id.slice(2),v=JSON.parse(JSON.stringify(s.data()));seen[k]=v.u;if(!days[k]||v.u>days[k].u)days[k]=v});
-    remote=col;Object.keys(days).forEach(k=>{if(!(seen[k]>=days[k].u))dirty.add(k)});
-    write(KEY,days);setStatus('saved');
-    if(!document.activeElement.matches('input,textarea,select'))render();
-    flush();
-  }catch(e){setStatus('fail')}
-})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 <script type="module" src="accounts.js"></script>
 </body>

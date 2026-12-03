@@ -21,7 +21,7 @@ const st=await ev(()=>[['6-8',7],['6-8',9],['6-8',2],['6-8',3],['6-8',5],['6-8',
 eq('state',st,['full','over','low','half','mid','fail','full']);
 eq('state not ok',await ev(()=>state({ok:false,t:'5',d:'5'})),'');
 // тоннаж: фактична вага, інакше нижня межа плану
-eq('stats',await ev(()=>stats({ex:[{sets:[{ok:true,w:'50-60',dw:'',d:'3'},{ok:true,w:'50',dw:'55',d:'2'},{ok:false,w:'50',d:'5'}]},{skip:true,sets:[{ok:true,w:'100',d:'1'}]}]})),{all:3,done:2,reps:5,kg:260});
+eq('stats',await ev(()=>stats({ex:[{sets:[{ok:true,w:'50-60',dw:'',d:'3'},{ok:true,w:'50',dw:'55',d:'2'},{ok:false,w:'50',d:'5'}]},{skip:true,sets:[{ok:true,w:'100',d:'1'}]}]})),{all:3,done:2,reps:5,kg:260,sec:0,hasT:false,hasR:true});
 // захист від «u з майбутнього»
 const u=await ev(()=>{const now=Date.now();return[sane('2026-01-01',{ex:[],u:now+9e9}).u<=now+3e5+1000,sane('2026-01-01',{ex:[],u:123}).u]});
 eq('sane clamps future u',u,[true,123]);
@@ -56,7 +56,7 @@ eq('unknown friend name fallback',await p.locator('#app').innerText().then(s=>s.
 await p.click('[data-a=ibxClear]');
 eq('inbox dismiss',await ev(()=>inbox.items.length),0);
 await ev(()=>{RepUpData.reset();view='cfg';render()});
-eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.15')),true);
+eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.16')),true);
 // інтерфейс: створити вправу й відмітити підхід
 await ev(()=>{cfg.lang=0;write(SKEY,cfg);view='day';date='2026-04-04';render()});
 await p.click('[data-a=edit]');

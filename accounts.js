@@ -12,8 +12,8 @@ google:['Увійти через Google','Continue with Google','Войти че
 sent:['Лист для скидання пароля надіслано.','Password reset email sent.','Письмо для сброса пароля отправлено.'],
 yourId:['Ваш ID','Your ID','Ваш ID'],copy:['Копіювати ID','Copy ID','Копировать ID'],copied:['ID скопійовано.','ID copied.','ID скопирован.'],
 saveName:['Зберегти ім’я','Save name','Сохранить имя'],saved:['Збережено.','Saved.','Сохранено.'],out:['Вийти','Sign out','Выйти'],
-friends:['Друзі','Friends','Друзья'],addPh:['ID друга','Friend’s ID','ID друга'],addBtn:['Додати','Add','Добавить'],
-noFr:['Друзів поки немає. Попросіть ID у друга й додайте його.','No friends yet. Ask a friend for their ID and add it.','Друзей пока нет. Попросите ID у друга и добавьте его.'],
+friends:['Друзі','Friends','Друзья'],addPh:['ID друга','Friend’s ID','ID друга'],addBtn:['Надіслати заявку','Send request','Отправить заявку'],
+noFr:['Друзів поки немає. Попросіть ID у друга й надішліть йому заявку.','No friends yet. Ask a friend for their ID and send a request.','Друзей пока нет. Попросите ID у друга и отправьте ему заявку.'],
 rm:['Видалити','Remove','Удалить'],sure:['Точно?','Sure?','Точно?'],added:['Друга додано.','Friend added.','Друг добавлен.'],
 nf:['Такого ID не існує.','No such ID.','Такого ID не существует.'],self:['Це ваш власний ID.','That is your own ID.','Это ваш собственный ID.'],
 dup:['Цей друг уже доданий.','Already in your friends.','Этот друг уже добавлен.'],bad:['ID має 8 символів: літери та цифри.','An ID is 8 letters and digits.','ID состоит из 8 символов: буквы и цифры.'],
@@ -21,15 +21,21 @@ eExists:['Цей email уже зареєстровано.','This email is alread
 eWeak:['Пароль закороткий (мінімум 6 символів).','Password too short (6+ characters).','Пароль слишком короткий (минимум 6 символов).'],
 eCred:['Невірний email або пароль.','Wrong email or password.','Неверный email или пароль.'],eNet:['Немає зв’язку.','No connection.','Нет связи.'],
 cloudOk:['Хмара: тренування синхронізовано.','Cloud: workouts synced.','Облако: тренировки синхронизированы.'],
-cloudErr:['Хмара: помилка синхронізації. Опублікуйте оновлені правила Firestore.','Cloud: sync error. Publish the updated Firestore rules.','Облако: ошибка синхронизации. Опубликуйте обновлённые правила Firestore.'],
+cloudErr:['Хмара: не вдалося синхронізувати (немає зв’язку або не опубліковані правила Firestore).','Cloud: could not sync (no connection, or the Firestore rules are not published).','Облако: не удалось синхронизировать (нет связи или не опубликованы правила Firestore).'],
+syncing:['Хмара: синхронізація…','Cloud: syncing…','Облако: синхронизация…'],syncNow:['Синхронізувати зараз','Sync now','Синхронизировать сейчас'],lastSync:['остання синхронізація','last sync','последняя синхронизация'],
 permBtn:['Права друга','Friend’s permissions','Права друга'],pView:['Перегляд моїх тренувань','View my workouts','Просмотр моих тренировок'],pAdd:['Додавання нових тренувань','Add new workouts','Добавление новых тренировок'],pEdit:['Редагування моїх тренувань','Edit my workouts','Редактирование моих тренировок'],
-permHint:['Додавання й редагування включають перегляд. Друг побачить ваші тренування, лише якщо теж додав ваш ID.','Add and edit include view. Your friend only sees your workouts if they also added your ID.','Добавление и редактирование включают просмотр. Друг увидит ваши тренировки, только если тоже добавил ваш ID.'],
+permHint:['Додавання й редагування включають перегляд.','Add and edit include view.','Добавление и редактирование включают просмотр.'],
 sv:['перегляд','view','просмотр'],sa:['додавання','add','добавление'],se:['редагування','edit','редактирование'],
 openW:['Тренування','Workouts','Тренировки'],noAcc:['Немає доступу до тренувань','No access to workouts','Нет доступа к тренировкам'],acc:['Ваш доступ','Your access','Ваш доступ'],
 lost:['Доступ закрито або змінено.','Access was removed or changed.','Доступ закрыт или изменён.'],
+reqTitle:['Заявки в друзі','Friend requests','Заявки в друзья'],accept:['Прийняти','Accept','Принять'],decline:['Відхилити','Decline','Отклонить'],
+sentTitle:['Надіслані заявки','Sent requests','Отправленные заявки'],waiting:['очікує відповіді','waiting for a reply','ожидает ответа'],cancel:['Скасувати','Cancel','Отменить'],
+sentOk:['Заявку надіслано. Друг має її прийняти.','Request sent. Your friend has to accept it.','Заявка отправлена. Друг должен её принять.'],
+already:['Заявку вже надіслано.','Request already sent.','Заявка уже отправлена.'],
+nowFriend:['тепер у ваших друзях.','is now your friend.','теперь в ваших друзьях.'],declined:['заявку відхилено.','request declined.','заявка отклонена.'],
 eGen:['Щось пішло не так. Спробуйте ще раз.','Something went wrong. Try again.','Что-то пошло не так. Попробуйте ещё раз.']};
 let L=0,host=null,F=null,started=false,wired=false;
-const S={mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:null,fr:[],st:'init',ready:false,busy:false,rm:null,open:null};
+const S={mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:null,fr:[],st:'init',ready:false,busy:false,rm:null,open:null,req:[],sent:[]};
 const t=k=>T[k][L],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=c=>c.slice(0,4)+'-'+c.slice(4);
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>AL[b%32]).join('');
 const sortFr=()=>S.fr.sort((a,b)=>String(a.name).localeCompare(b.name));
@@ -45,11 +51,62 @@ async function start(){
   draw();
 }
 async function onUser(u){
-  S.user=u;S.me=null;S.fr=[];
-  if(!u){stopSync();window.RepUpData?.leave()}
+  S.user=u;S.me=null;S.fr=[];S.sent=[];S.req=[];
+  if(!u){stopSync();stopSocial();window.RepUpData?.leave()}
   if(u){try{await profile(u);await friends()}catch(e){S.msg=t('eGen')}}
   S.ready=true;draw();
-  if(u&&S.me)startSync();
+  if(u&&S.me){startSync();startSocial()}
+}
+// ---- заявки в друзі
+const so={u1:null,u2:null,busy:new Set()},badge=()=>window.RepUpData?.badge?.(S.req.length);
+function stopSocial(){so.u1?.();so.u2?.();so.u1=so.u2=null;S.req=[];badge()}
+function startSocial(){
+  stopSocial();const{Fs,db}=F,me=S.user.uid;
+  so.u1=Fs.onSnapshot(Fs.collection(db,'users',me,'requests'),async snap=>{
+    const list=[];
+    await Promise.all(snap.docs.map(async d=>{const r=d.data();
+      try{const c=await Fs.getDoc(Fs.doc(db,'codes',String(r.code)));if(c.exists()&&c.data().uid===d.id)list.push({uid:d.id,code:r.code,name:c.data().name})}catch(e){}}));
+    S.req=list.sort((a,b)=>String(a.name).localeCompare(b.name));badge();draw()},()=>{});
+  so.u2=Fs.onSnapshot(Fs.collection(db,'users',me,'accepts'),async snap=>{for(const d of snap.docs)await takeAccept(d)},()=>{});
+}
+async function acceptReq(r){
+  const{Fs,db}=F,me=S.user.uid;
+  await Fs.setDoc(Fs.doc(db,'users',r.uid,'accepts',me),{uid:me,code:S.me.code,name:S.me.name});
+  await Fs.setDoc(Fs.doc(db,'users',me,'friends',r.code),{uid:r.uid,name:r.name,addedAt:Fs.serverTimestamp()});
+  await Fs.deleteDoc(Fs.doc(db,'users',me,'requests',r.uid));
+  if(!S.fr.some(f=>f.uid===r.uid))S.fr.push({code:r.code,uid:r.uid,name:r.name});
+  S.req=S.req.filter(x=>x.uid!==r.uid);sortFr();await grants();badge();
+}
+// мене прийняли: додаю друга собі
+async function takeAccept(d){
+  if(so.busy.has(d.id))return;so.busy.add(d.id);
+  try{const{Fs,db}=F,me=S.user.uid,a=d.data();
+    const c=await Fs.getDoc(Fs.doc(db,'codes',String(a.code)));
+    if(c.exists()&&c.data().uid===d.id){
+      await Fs.setDoc(Fs.doc(db,'users',me,'friends',a.code),{uid:d.id,name:c.data().name,addedAt:Fs.serverTimestamp()});
+      if(!S.fr.some(f=>f.uid===d.id))S.fr.push({code:a.code,uid:d.id,name:c.data().name});
+      S.msg=c.data().name+' '+t('nowFriend');sortFr();await grants();
+    }
+    await Fs.deleteDoc(Fs.doc(db,'users',me,'accepts',d.id));
+    try{await Fs.deleteDoc(Fs.doc(db,'users',me,'sent',d.id))}catch(e){}
+    S.sent=S.sent.filter(x=>x.uid!==d.id);draw();
+  }catch(e){}finally{so.busy.delete(d.id)}
+}
+async function loadSent(){
+  const{Fs,db}=F,s=await Fs.getDocs(Fs.collection(db,'users',S.user.uid,'sent'));
+  S.sent=s.docs.map(d=>({uid:d.id,...d.data()}));await checkSent();
+}
+// заявки, які зникли без прийняття, вважаються відхиленими
+async function checkSent(){
+  if(!S.user||!F)return;const{Fs,db}=F,me=S.user.uid,gone=[];
+  await Promise.all(S.sent.map(async x=>{try{
+    if((await Fs.getDoc(Fs.doc(db,'users',x.uid,'requests',me))).exists())return;
+    if(S.fr.some(f=>f.uid===x.uid))return;
+    if((await Fs.getDoc(Fs.doc(db,'users',me,'accepts',x.uid))).exists())return;
+    gone.push(x)}catch(e){}}));
+  if(!gone.length)return;
+  for(const x of gone){try{await Fs.deleteDoc(Fs.doc(db,'users',me,'sent',x.uid))}catch(e){}}
+  S.sent=S.sent.filter(x=>!gone.includes(x));S.msg=gone.map(g=>g.name).join(', ')+': '+t('declined');
 }
 // ---- права: що я дав другу (give) і що друг дав мені (got)
 async function grants(){
@@ -68,21 +125,26 @@ async function setGrant(code,key,val){
 }
 // ---- хмарна синхронізація власних тренувань
 const sy={unsub:null,dirty:new Set(),timer:0,st:'off'};
-function stopSync(){sy.unsub?.();sy.unsub=null;sy.st='off';clearTimeout(sy.timer);sy.dirty.clear();const D=window.RepUpData;if(D)D.onSave=null}
+const tmo=(p,ms=10000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+function stopSync(){sy.unsub?.();sy.unsub2?.();sy.unsub=sy.unsub2=null;sy.st='off';clearTimeout(sy.timer);clearTimeout(sy.ptimer);sy.dirty.clear();const D=window.RepUpData;if(D){D.onSave=null;D.onPrefs=null}}
+async function pushPrefs(){const D=window.RepUpData;if(!D||!S.user||!F)return;try{await tmo(F.Fs.updateDoc(F.Fs.doc(F.db,'users',S.user.uid),{prefs:D.prefs()}))}catch(e){}}
 function startSync(){
   const D=window.RepUpData;if(!D||!F||!S.user)return;stopSync();
   const uid=S.user.uid,{Fs,db}=F,col=Fs.collection(db,'users',uid,'days');
   const last=localStorage.getItem('repup-sync-uid');if(last&&last!==uid)D.swap(last);
   localStorage.setItem('repup-sync-uid',uid);
+  sy.st='wait';
   D.onSave=k=>{sy.dirty.add(k);clearTimeout(sy.timer);sy.timer=setTimeout(pushDays,600)};
+  D.onPrefs=()=>{clearTimeout(sy.ptimer);sy.ptimer=setTimeout(pushPrefs,600)};
+  sy.unsub2=Fs.onSnapshot(Fs.doc(db,'users',uid),snap=>{const p=snap.data()?.prefs;if(p&&D.applyPrefs(p))draw();else if(D.prefs().pu>(+p?.pu||0))pushPrefs()},()=>{});
   sy.unsub=Fs.onSnapshot(col,snap=>{const map={};snap.forEach(d=>{map[d.id]=d.data()});
-    D.merge(map).forEach(k=>sy.dirty.add(k));sy.st='ok';if(sy.dirty.size)pushDays();draw()},
+    D.merge(map).forEach(k=>sy.dirty.add(k));sy.st='ok';sy.last=Date.now();if(sy.dirty.size)pushDays();draw()},
     e=>{sy.st='err';draw()});
 }
 async function pushDays(){
   const D=window.RepUpData;if(!D||!S.user||!F)return;
   const{Fs,db}=F,col=Fs.collection(db,'users',S.user.uid,'days'),keys=[...sy.dirty];sy.dirty.clear();
-  try{for(const k of keys){const v=D.get(k);if(v)await Fs.setDoc(Fs.doc(col,k),v)}sy.st='ok'}
+  try{for(const k of keys){const v=D.get(k);if(v)await tmo(Fs.setDoc(Fs.doc(col,k),v))}sy.st='ok';sy.last=Date.now()}
   catch(e){keys.forEach(k=>sy.dirty.add(k));sy.st='err'}
   draw();
 }
@@ -113,7 +175,7 @@ async function friends(){
   S.fr=s.docs.map(d=>({code:d.id,...d.data()}));sortFr();draw();
   await Promise.all(S.fr.map(async f=>{try{const c=await Fs.getDoc(Fs.doc(db,'codes',f.code));
     if(c.exists()&&c.data().name!==f.name){f.name=c.data().name;await Fs.updateDoc(Fs.doc(col,f.code),{name:f.name})}}catch(e){}}));
-  sortFr();await grants();
+  sortFr();await grants();await loadSent();
 }
 async function run(fn){
   if(S.busy)return;S.busy=true;S.msg='';draw();
@@ -136,9 +198,22 @@ const acts={
     if(code===S.me.code){S.msg=t('self');return}
     if(S.fr.some(f=>f.code===code)){S.msg=t('dup');return}
     const c=await Fs.getDoc(Fs.doc(db,'codes',code));if(!c.exists()){S.msg=t('nf');return}
-    const d={uid:c.data().uid,name:c.data().name};
-    await Fs.setDoc(Fs.doc(db,'users',S.user.uid,'friends',code),{...d,addedAt:Fs.serverTimestamp()});
-    S.fr.push({code,...d});sortFr();await grants();S.add='';S.msg=t('added')}),
+    const to=c.data().uid,name=c.data().name,me=S.user.uid;
+    const inc=S.req.find(r=>r.uid===to);
+    if(inc){await acceptReq(inc);S.add='';S.msg=t('added');return}          // він уже надіслав заявку мені
+    const sentRef=Fs.doc(db,'users',me,'sent',to);
+    if(S.sent.some(x=>x.uid===to)){S.msg=t('already');return}
+    if(!(await Fs.getDoc(Fs.doc(db,'users',to,'requests',me))).exists())
+      await Fs.setDoc(Fs.doc(db,'users',to,'requests',me),{uid:me,code:S.me.code,name:S.me.name,at:Date.now()});
+    await Fs.setDoc(sentRef,{uid:to,code,name,at:Date.now()});
+    S.sent.push({uid:to,code,name,at:Date.now()});S.add='';S.msg=t('sentOk')}),
+  accept:b=>run(async()=>{const r=S.req.find(x=>x.uid===b.dataset.u);if(r){await acceptReq(r);S.msg=t('added')}}),
+  decline:b=>run(async()=>{await F.Fs.deleteDoc(F.Fs.doc(F.db,'users',S.user.uid,'requests',b.dataset.u));S.req=S.req.filter(x=>x.uid!==b.dataset.u);badge()}),
+  cancel:b=>run(async()=>{const u=b.dataset.u,{Fs,db}=F;try{await Fs.deleteDoc(Fs.doc(db,'users',u,'requests',S.user.uid))}catch(e){}
+    await Fs.deleteDoc(Fs.doc(db,'users',S.user.uid,'sent',u));S.sent=S.sent.filter(x=>x.uid!==u)}),
+  syncNow:()=>run(async()=>{const D=window.RepUpData,{Fs,db}=F;sy.st='wait';
+    try{const s=await tmo(Fs.getDocs(Fs.collection(db,'users',S.user.uid,'days')));const m={};s.forEach(d=>{m[d.id]=d.data()});D.merge(m).forEach(k=>sy.dirty.add(k));await pushDays();pushPrefs()}
+    catch(e){sy.st='err'}}),
   perm:b=>{S.open=S.open===b.dataset.c?null:b.dataset.c;draw()},
   openF:b=>{const f=S.fr.find(x=>x.code===b.dataset.c);if(f?.uid)openFriend(f)},
   rm:(b)=>{const c=b.dataset.c;
@@ -157,6 +232,8 @@ function friendRow(f,d){
     '<button data-ac="perm" data-c="'+f.code+'" aria-expanded="'+o+'">'+t('permBtn')+(pl(g)?' · '+pl(g):'')+(o?' ▴':' ▾')+'</button>'+
     (o?ck('view',t('pView'))+ck('add',t('pAdd'))+ck('edit',t('pEdit'))+'<small>'+t('permHint')+'</small>':'')+'</div>';
 }
+const reqCard=d=>S.req.length?'<section class="card stack"><h2>'+t('reqTitle')+' · '+S.req.length+'</h2>'+S.req.map(r=>'<div class="row between"><div><b>'+esc(r.name)+'</b><br><small>'+fmt(r.code)+'</small></div><div class="row"><button class="primary" data-ac="accept" data-u="'+r.uid+'"'+d+'>'+t('accept')+'</button><button data-ac="decline" data-u="'+r.uid+'"'+d+'>'+t('decline')+'</button></div></div>').join('')+'</section>':'';
+const sentRows=d=>S.sent.length?'<h2 style="margin-top:8px">'+t('sentTitle')+'</h2>'+S.sent.map(x=>'<div class="row between"><div><b>'+esc(x.name)+'</b><br><small>'+fmt(x.code)+' · '+t('waiting')+'</small></div><button data-ac="cancel" data-u="'+x.uid+'"'+d+'>'+t('cancel')+'</button></div>').join(''):'';
 function html(){
   if(S.st==='off')return '<p>'+t('off')+'</p>';
   if(S.st==='net')return '<p>'+t('net')+'</p><button data-ac="retry">'+t('retry')+'</button>';
@@ -168,9 +245,9 @@ function html(){
     '<button data-ac="google"'+d+'>'+t('google')+'</button>'+m+'</section>';
   if(!S.me)return '<p>'+t('load')+'</p>'+m;
   return '<section class="card stack"><small>'+esc(S.user.email||'')+'</small><div><small>'+t('yourId')+'</small><div class="num" style="font-size:36px;letter-spacing:.06em">'+fmt(S.me.code)+'</div></div>'+
-    '<button data-ac="copy">'+t('copy')+'</button>'+inp('nn',t('name'),'text','nickname')+'<button data-ac="saveName"'+d+'>'+t('saveName')+'</button>'+(sy.st!=='off'?'<small>'+t(sy.st==='ok'?'cloudOk':'cloudErr')+'</small>':'')+'</section>'+
-    '<section class="card stack"><h2>'+t('friends')+'</h2><div class="row"><input data-in="add" aria-label="'+t('addPh')+'" placeholder="'+t('addPh')+'" autocapitalize="characters" autocomplete="off" value="'+esc(S.add)+'"><button class="primary" data-ac="add"'+d+'>'+t('addBtn')+'</button></div>'+m+
-    (S.fr.length?S.fr.map(f=>friendRow(f,d)).join(''):'<small>'+t('noFr')+'</small>')+'</section>'+
+    '<button data-ac="copy">'+t('copy')+'</button>'+inp('nn',t('name'),'text','nickname')+'<button data-ac="saveName"'+d+'>'+t('saveName')+'</button>'+(sy.st!=='off'?'<small>'+t(sy.st==='ok'?'cloudOk':sy.st==='wait'?'syncing':'cloudErr')+(sy.st==='ok'&&sy.last?' · '+t('lastSync')+' '+new Date(sy.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'</small><button data-ac="syncNow"'+d+'>'+t('syncNow')+'</button>':'')+'</section>'+
+    reqCard(d)+'<section class="card stack"><h2>'+t('friends')+'</h2><div class="row"><input data-in="add" aria-label="'+t('addPh')+'" placeholder="'+t('addPh')+'" autocapitalize="characters" autocomplete="off" value="'+esc(S.add)+'"><button class="primary" data-ac="add"'+d+'>'+t('addBtn')+'</button></div>'+m+
+    (S.fr.length?S.fr.map(f=>friendRow(f,d)).join(''):'<small>'+t('noFr')+'</small>')+sentRows(d)+'</section>'+
     '<button data-ac="out">'+t('out')+'</button>';
 }
 function draw(){if(host?.isConnected&&host.dataset.v==='fr')host.innerHTML=html()}
@@ -181,4 +258,4 @@ function wire(){
   host.addEventListener('input',ev=>{const k=ev.target.dataset?.in;if(k)S[k]=ev.target.value});
   host.addEventListener('keydown',ev=>{const k=ev.target.dataset?.in;if(ev.key==='Enter'&&k)acts[k==='add'?'add':k==='nn'?'saveName':'go']()});
 }
-window.RepUpAccounts={show(el,lang){host=el;L=lang;wire();S.msg='';draw();start();if(S.user&&S.fr.length)grants().then(draw)}};
+window.RepUpAccounts={show(el,lang){host=el;L=lang;wire();S.msg='';draw();start();if(S.user&&S.fr.length)grants().then(draw);if(S.user&&S.me)checkSent().then(draw)}};

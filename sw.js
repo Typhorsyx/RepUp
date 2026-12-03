@@ -1,7 +1,9 @@
-const C='repup-v13';
+const C='repup-v14';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','accounts.js','firebase-config.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('repup-')&&n!==C).map(n=>caches.delete(n)))).then(()=>clients.claim())));
+// натискання на сповіщення відкриває застосунок
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow('./')))});
 // спочатку мережа (щоб оновлення з'являлись), без інтернету — кеш
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);

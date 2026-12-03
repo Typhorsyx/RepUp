@@ -56,7 +56,7 @@ async function start(){
 }
 async function onUser(u){
   S.user=u;S.me=null;S.fr=[];S.sent=[];S.req=[];S.blocked=[];
-  if(!u){stopSync();stopSocial();window.RepUpData?.leave()}
+  if(!u){stopSync();stopSocial();window.RepUpData?.leave();window.RepUpData?.reset?.()}
   if(u){try{await profile(u);await friends()}catch(e){S.msg=t('eGen')}}
   S.ready=true;draw();
   if(u&&S.me){startSync();startSocial()}
@@ -170,6 +170,7 @@ function startSync(){
   D.onPrefs=()=>{clearTimeout(sy.ptimer);sy.ptimer=setTimeout(pushPrefs,600)};
   sy.unsub2=Fs.onSnapshot(Fs.doc(db,'users',uid),snap=>{const p=snap.data()?.prefs;if(p&&D.applyPrefs(p))draw();else if(D.prefs().pu>(+p?.pu||0))pushPrefs()},()=>{});
   sy.unsub=Fs.onSnapshot(col,snap=>{const map={};snap.forEach(d=>{map[d.id]=d.data()});
+    D.friendDays?.(uid,map,id=>S.fr.find(f=>f.uid===id)?.name);        // нові дні від друзів → «Нове від друзів»
     D.merge(map).forEach(k=>sy.dirty.add(k));sy.st='ok';sy.last=Date.now();if(sy.dirty.size)pushDays();draw()},
     e=>{sy.st='err';draw()});
 }

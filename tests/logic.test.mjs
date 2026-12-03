@@ -42,6 +42,21 @@ const [d2]=await Promise.all([p.waitForEvent('download'),p.click('[data-a=bakx]'
 eq('backup export',Object.keys(JSON.parse(await (await import('node:fs/promises')).readFile(await d2.path(),'utf8')).days),['2026-03-03']);
 await p.click('[data-a=bakd]');await p.click('[data-a=bakd]');
 eq('backup deleted',await ev(()=>[baks().length,!!document.querySelector('[data-a=bakx]')]),[0,false]);
+// «Нове від друзів»
+await ev(()=>{localStorage.clear();inbox=blankInbox();view='day';date='2026-07-07';render()});
+eq('inbox first run is silent',await ev(()=>{RepUpData.friendDays('A',{'2026-07-01':{ex:[],by:'B',u:1},'2026-07-02':{ex:[],u:1}},()=>'Bob');return[inbox.items.length,inbox.seen,inbox.init]}),[0,['2026-07-01'],true]);
+eq('inbox new friend day only',await ev(()=>{RepUpData.friendDays('A',{'2026-07-01':{ex:[],by:'B',u:1},'2026-07-09':{ex:[],by:'B',u:2},'2026-07-10':{ex:[],by:'A',u:2},'bad':{ex:[],by:'B',u:2}},()=>'Bob');return inbox.items.map(i=>[i.k,i.name])}),[['2026-07-09','Bob']]);
+eq('inbox no repeat on edit',await ev(()=>{RepUpData.friendDays('A',{'2026-07-09':{ex:[],by:'B',u:99}},()=>'Bob');return inbox.items.length}),1);
+eq('inbox saved per user',await ev(()=>JSON.parse(localStorage.getItem('repup-inbox-A')).seen.includes('2026-07-09')),true);
+eq('inbox badge and card',await ev(()=>{render();return[document.querySelector('#tabDay .bdg')?.textContent,!!document.querySelector('[data-a=ibxOpen]')]}),['1',true]);
+await p.click('[data-a=ibxOpen]');
+eq('inbox open jumps to day and clears',await ev(()=>[date,inbox.items.length,!!document.querySelector('#tabDay .bdg'),!!document.querySelector('[data-a=ibxOpen]')]),['2026-07-09',0,false,false]);
+await ev(()=>{RepUpData.friendDays('A',{'2026-08-01':{ex:[],by:'C',u:1}},()=>'');render()});
+eq('unknown friend name fallback',await p.locator('#app').innerText().then(s=>s.includes('A friend')||s.includes('Друг')||s.includes('Друг')),true);
+await p.click('[data-a=ibxClear]');
+eq('inbox dismiss',await ev(()=>inbox.items.length),0);
+await ev(()=>{RepUpData.reset();view='cfg';render()});
+eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.14')),true);
 // інтерфейс: створити вправу й відмітити підхід
 await ev(()=>{cfg.lang=0;write(SKEY,cfg);view='day';date='2026-04-04';render()});
 await p.click('[data-a=edit]');

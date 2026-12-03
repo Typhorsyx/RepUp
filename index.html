@@ -65,7 +65,7 @@ select{font:inherit;color:inherit;width:100%;background:color-mix(in srgb,var(--
 .card.skp{opacity:.55}.card.skp h2{text-decoration:line-through;text-decoration-thickness:2px}
 .acts{display:flex;gap:6px;flex:none}.exb{min-width:40px;padding:8px}
 .ttl{font:700 21px/1.2 "Sofia Sans Condensed","Arial Narrow",sans-serif;color:var(--blue);margin:0 0 8px}.edbtn{white-space:nowrap;flex:none}
-.tabs #tabFr{position:relative}.bdg{position:absolute;top:3px;right:3px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:600 11px/18px sans-serif;text-align:center;padding:0 4px}.bdg[hidden]{display:none}
+.tabs #tabFr,.tabs #tabDay{position:relative}.bdg{position:absolute;top:3px;right:3px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:600 11px/18px sans-serif;text-align:center;padding:0 4px}.bdg[hidden]{display:none}
 .ck{display:flex;align-items:center;gap:10px;color:var(--ink)}.ck input{width:24px;min-height:24px;flex:none;accent-color:var(--blue)}
 </style>
 </head>
@@ -100,7 +100,10 @@ mkCur:['Зробити поточною','Make current','Сделать теку
 hintEdit:['Натисніть «✎ Редагувати», щоб скласти тренування.','Tap “✎ Edit” to build the workout.','Нажмите «✎ Редактировать», чтобы составить тренировку.']});
 Object.assign(T,{vOf:['Тренування друга','Friend’s workouts','Тренировки друга'],vBack:['← Назад','← Back','← Назад'],pv:['перегляд','view','просмотр'],pa:['додавання','add','добавление'],pe:['редагування','edit','редактирование'],
 wfail:['Не вдалося зберегти зміни','Could not save changes','Не удалось сохранить изменения'],roHint:['Лише перегляд: у вас немає прав змінювати цей день.','View only: you can’t change this day.','Только просмотр: у вас нет прав менять этот день.']});
-Object.assign(T,{bak:['Копія даних попереднього акаунта','Backup of the previous account’s data','Копия данных предыдущего аккаунта'],bakHint:['Створюється, коли на цьому пристрої входите в інший акаунт. Збережіть її у файл і імпортуйте, куди потрібно.','Created when you sign in to another account on this device. Save it to a file and import it where needed.','Создаётся, когда на этом устройстве входите в другой аккаунт. Сохраните её в файл и импортируйте, куда нужно.'],bakSave:['У файл','To file','В файл'],
+Object.assign(T,{nw:['Нове від друзів','New from friends','Новое от друзей'],ibxAdded:['додав(ла) тренування','added a workout','добавил(а) тренировку'],ibxClear:['Приховати','Dismiss','Скрыть'],open:['Відкрити','Open','Открыть'],more:['і ще','and more:','и ещё'],frUnk:['Друг','A friend','Друг'],
+ntfT:['Сповіщення','Notifications','Уведомления'],ntfHint:['Показуємо, коли друг додав тренування. Працює, поки застосунок відкритий або нещодавно згорнутий; якщо закрити його повністю, нове побачите під час наступного відкриття.','Shown when a friend adds a workout. Works while the app is open or recently minimized; if you close it completely you will see new items next time you open it.','Показываем, когда друг добавил тренировку. Работает, пока приложение открыто или недавно свёрнуто; если закрыть его полностью, новое увидите при следующем открытии.'],
+ntfOn:['Увімкнути сповіщення на пристрої','Turn on notifications on this device','Включить уведомления на устройстве'],ntfOff:['Вимкнути сповіщення на пристрої','Turn off notifications on this device','Выключить уведомления на устройстве'],ntfDenied:['Сповіщення заборонено в налаштуваннях браузера або системи.','Notifications are blocked in your browser or system settings.','Уведомления запрещены в настройках браузера или системы.'],ntfMany:['нових тренувань','new workouts','новых тренировок'],
+bak:['Копія даних попереднього акаунта','Backup of the previous account’s data','Копия данных предыдущего аккаунта'],bakHint:['Створюється, коли на цьому пристрої входите в інший акаунт. Збережіть її у файл і імпортуйте, куди потрібно.','Created when you sign in to another account on this device. Save it to a file and import it where needed.','Создаётся, когда на этом устройстве входите в другой аккаунт. Сохраните её в файл и импортируйте, куда нужно.'],bakSave:['У файл','To file','В файл'],
 leg:['Кольори підходів','Set colors','Цвета подходов'],
 lg_fail:['0 повторів','0 reps','0 повторов'],lg_low:['менше половини плану','under half of the plan','меньше половины плана'],lg_half:['рівно половина плану','exactly half of the plan','ровно половина плана'],
 lg_mid:['більше половини, але менше плану','over half, but under the plan','больше половины, но меньше плана'],lg_full:['за планом','as planned','по плану'],lg_over:['більше за план','above the plan','больше плана']});
@@ -145,6 +148,33 @@ function leaveFriend(silent){
   const v=viewing;if(!v)return;clearTimeout(vTimer);vFlush(v);try{v.leave?.()}catch(e){}
   viewing=null;days=own;date=ownDate;editing=false;if(!silent){view='fr';render()}
 }
+// ---- «Нове від друзів»: дні, створені друзями в моїх тренуваннях (поле by). seen — дати, про які вже знаємо
+const IBX='repup-inbox-',blankInbox=()=>({seen:[],items:[],init:false,uid:''});
+let inbox=blankInbox();
+const inboxSave=()=>write(IBX+inbox.uid,{seen:inbox.seen.slice(-500),items:inbox.items.slice(-30),init:inbox.init});
+function inboxDrop(k){if(!inbox.uid||!inbox.items.some(i=>i.k===k))return;inbox.items=inbox.items.filter(i=>i.k!==k);inboxSave()}
+const dayLong=k=>parse(k).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'long'});
+function inboxCard(){
+  const it=inbox.items;if(!it.length)return '';
+  return '<section class="card stack"><div class="row between"><h2>'+t('nw')+'</h2><button data-a="ibxClear">'+t('ibxClear')+'</button></div>'+
+    it.slice(-5).reverse().map(i=>'<div class="row between"><div><b>'+esc(i.name||t('frUnk'))+'</b> <small>'+t('ibxAdded')+'</small><br><small>'+esc(dayLong(i.k))+'</small></div><button data-a="ibxOpen" data-k="'+esc(i.k)+'">'+t('open')+'</button></div>').join('')+
+    (it.length>5?'<small>'+t('more')+' '+(it.length-5)+'</small>':'')+'</section>';
+}
+const ntfOn=()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('repup-notif')==='1'}catch(e){return false}};
+const ntfCard=()=>'Notification' in window?'<section class="card stack"><h2>'+t('ntfT')+'</h2><small>'+t('ntfHint')+'</small>'+(Notification.permission==='denied'?'<small>'+t('ntfDenied')+'</small>':'<button data-a="ntf"'+(ntfOn()?' class="primary"':'')+'>'+t(ntfOn()?'ntfOff':'ntfOn')+'</button>')+'</section>':'';
+async function ntfToggle(){
+  try{
+    if(ntfOn())localStorage.setItem('repup-notif','0');
+    else if((Notification.permission==='granted'?'granted':await Notification.requestPermission())==='granted')localStorage.setItem('repup-notif','1');
+  }catch(e){}
+  render();
+}
+// системне сповіщення лише коли застосунок згорнуто; інакше досить картки всередині
+function systemNotify(list){
+  if(!ntfOn()||!document.hidden||!navigator.serviceWorker||!list.length)return;
+  const one=list.length===1,i=list[0],body=one?(i.name||t('frUnk'))+' '+t('ibxAdded')+': '+dayLong(i.k):list.length+' '+t('ntfMany');
+  navigator.serviceWorker.ready.then(r=>r.showNotification('RepUp',{body,icon:'icon-192.png',tag:one?'repup-'+i.k:'repup-many'})).catch(()=>{});
+}
 window.RepUpData={
   onSave:null,
   badge(n){const b=$('frBadge');if(b){b.textContent=n;b.hidden=!n}},
@@ -166,7 +196,21 @@ window.RepUpData={
     Object.keys(v.days).forEach(k=>delete v.days[k]);Object.assign(v.days,nd);
     if(!typing())render()},
   fail(){if(viewing){viewing.err=true;if($('vst'))$('vst').textContent='⚠ '+t('wfail')}},
-  leave(){leaveFriend()}
+  leave(){leaveFriend()},
+  // виклик із синхронізації: map — мої дні з хмари; nameOf(uid) — ім'я друга
+  friendDays(uid,map,nameOf){
+    if(!uid)return;
+    if(inbox.uid!==uid){const s=read(IBX+uid);inbox={seen:Array.isArray(s.seen)?s.seen:[],items:Array.isArray(s.items)?s.items:[],init:!!s.init,uid}}
+    const first=!inbox.init,fresh=[];
+    for(const[k,v]of Object.entries(map||{})){
+      if(!/^\d{4}-\d\d-\d\d$/.test(k)||typeof v?.by!=='string'||!v.by||v.by===uid||inbox.seen.includes(k))continue;
+      inbox.seen.push(k);
+      if(!first)fresh.push({k,by:v.by.slice(0,40),name:String(nameOf?.(v.by)||'').slice(0,80),at:Date.now()});
+    }
+    if(first||fresh.length){inbox.items.push(...fresh);inbox.init=true;inboxSave()}
+    if(fresh.length){systemNotify(fresh);if(!viewing&&!typing()&&(view==='day'||view==='hist'))render()}
+  },
+  reset(){inbox=blankInbox();if(!viewing&&!typing())render()}
 };
 const day=()=>days[date]||{ex:[],note:'',u:0};
 const titleStr=d=>{const p=d.tp||{},f=(v,c,m)=>v==='custom'?String(c||'').trim():m[v]?m[v][cfg.lang]:'';return[f(p.k,p.ck,KINDS),f(p.s,p.cs,STY)].filter(Boolean).join('. ')};
@@ -251,7 +295,7 @@ function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
   opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+legend()+
   '<section class="card stack"><h2>'+t('data')+'</h2><small>'+t('local')+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  bakCard()+'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section><small>RepUp 0.13</small>';
+  ntfCard()+bakCard()+'<section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section><small>RepUp 0.14</small>';
 }
 // копії даних попередніх акаунтів (створює accounts.js при вході в інший акаунт)
 function baks(){const r=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(BAK))r.push([k,Object.keys(JSON.parse(localStorage.getItem(k))||{}).length])}}catch(e){}return r.sort()}
@@ -259,7 +303,9 @@ function bakCard(){const b=baks();return b.length?'<section class="card stack"><
 function render(){render0();if(viewing&&(view==='day'||view==='hist')){$('app').insertAdjacentHTML('afterbegin',vBanner());if(ro())lock()}}
 function render0(){
   root.lang=['uk','en','ru'][cfg.lang];
+  if(view==='day'&&!viewing)inboxDrop(date);
   [['tabDay','day'],['tabHist','hist'],['tabSet','cfg'],['tabFr','fr']].forEach(([id,v])=>{$(id).setAttribute('aria-pressed',view===v);if(v!=='cfg'&&v!=='fr')$(id).textContent=t(v);else $(id).setAttribute('aria-label',t(v))});
+  if(inbox.items.length&&!viewing){const s=document.createElement('span');s.className='bdg';s.textContent=inbox.items.length;$('tabDay').append(s)}
   $('app').dataset.v=view;
   if(view==='fr'){const A=window.RepUpAccounts;if(A)A.show($('app'),cfg.lang);else $('app').textContent=['Модуль акаунтів не завантажено. Перевірте інтернет і оновіть сторінку.', 'Accounts module not loaded. Check your connection and reload.', 'Модуль аккаунтов не загружен. Проверьте интернет и обновите страницу.'][cfg.lang];return}
   if(view==='cfg'){$('app').innerHTML=settings();return}
@@ -272,7 +318,7 @@ function render0(){
   const field=(n,l,v,m='numeric',ph='')=>'<label>'+l+'<input name="'+n+'" inputmode="'+m+'"'+(ph?' placeholder="'+ph+'"':'')+' maxlength="12" value="'+v+'"></label>';
   const cin=(f,x,i,j,lab,ph,m)=>'<input inputmode="'+m+'" maxlength="12" data-i="'+i+'" data-j="'+j+'" data-f="'+f+'" value="'+esc(x[f]??'')+'" placeholder="'+esc(ph||'')+'" aria-label="'+lab+', '+t('set')+' '+(j+1)+'">';
   const planCell=(x,i,j)=>editing?'<div class="pl">'+cin('w',x,i,j,t('w')+' ('+t('t')+')','50-60','text')+cin('t',x,i,j,t('nreps')+' ('+t('t')+')','6-8','text')+'</div>':'<span class="plan">'+(x.w?esc(x.w):'–')+' × '+(x.t?esc(x.t):'–')+'</span>';
-  $('app').innerHTML='<div class="row between"><button data-a="prev" aria-label="'+t('prev')+'">‹</button><input type="date" id="date" aria-label="'+t('date')+'" value="'+date+'"><button data-a="next" aria-label="'+t('next')+'">›</button><button data-a="today">'+t('today')+'</button></div>'+
+  $('app').innerHTML=(viewing?'':inboxCard())+'<div class="row between"><button data-a="prev" aria-label="'+t('prev')+'">‹</button><input type="date" id="date" aria-label="'+t('date')+'" value="'+date+'"><button data-a="next" aria-label="'+t('next')+'">›</button><button data-a="today">'+t('today')+'</button></div>'+
   '<div class="row between" style="margin-top:12px"><h2>'+parse(date).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})+'</h2><button data-a="edit" class="edbtn'+(editing?' primary':'')+'" aria-pressed="'+editing+'">'+(editing?t('fin'):'✎ '+t('editB'))+'</button></div>'+
   (editing?titleEdit(d):titleStr(d)?'<p class="ttl">'+esc(titleStr(d))+'</p>':'')+'<div id="sum"></div>'+
   d.ex.map((e,i)=>{const l=last(e.name),c=curIdx(d)===i,cls=e.skip?'skp':c?'cur':isDone(e)?'fin':'';
@@ -323,6 +369,9 @@ $('app').addEventListener('click',ev=>{
   const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;let pc=-2;
   if(a==='pick'){const inp=document.querySelector('#add [name=name]');inp.value=b.dataset.n;$('sug').innerHTML='';inp.focus();return}
   if(a==='leave'){leaveFriend();return}
+  if(a==='ntf'){ntfToggle();return}
+  if(a==='ibxClear'){inbox.items=[];inboxSave();render();return}
+  if(a==='ibxOpen'){inboxDrop(b.dataset.k);date=b.dataset.k;view='day';render();scrollTo(0,0);return}
   if(viewing&&!['prev','next','today','open'].includes(a)&&!canWrite())return;
   if(a!=='cp')msg='';if(a==='edit'){editing=!editing;render();return}if(a==='cp')return copyTo();
   if(a==='export')return exportData();

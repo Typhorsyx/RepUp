@@ -23,6 +23,7 @@ const snapOf=p=>{const pre=p+'/',docs=Object.keys(M.db).filter(k=>k.startsWith(p
 const notify=p=>{M.subs.forEach(s=>{if(s.p===p||s.p===p.split('/').slice(0,-1).join('/'))setTimeout(()=>s.cb(s.col?snapOf(s.p):{exists:()=>p in M.db,data:()=>M.db[p]&&{...M.db[p]}}),0)})};
 // простіша імітація правил: заблокований (або на паузі) не може створити заявку
 const check=(p,v)=>{const m=p.match(/^users\\/([^/]+)\\/requests\\/([^/]+)$/);if(m){const b=M.db['users/'+m[1]+'/blocked/'+m[2]];if(b&&b.until>Date.now())throw err('permission-denied')}};
+M.notify=notify;
 export const getFirestore=()=>({});
 export const collection=(d,...s)=>({path:s.join('/'),col:true});
 export const doc=(a,...s)=>a&&a.col?ref(a.path+'/'+s.join('/')):ref(s.join('/'));
@@ -41,6 +42,7 @@ db['codes/BBBBBBBB']={uid:'B',name:'Bob'};db['codes/CCCCCCCC']={uid:'C',name:'Ca
 db['users/A/friends/BBBBBBBB']={uid:'B',name:'Bob'};db['users/A/grants/B']={view:true};db['users/B/grants/A']={view:true};
 db['users/A/removals/B']={uid:'B',at:now};                       // Боб прибрав мене зі списку
 db['users/A/friends/EEEEEEEE']={uid:'E',name:'Eve'};db['users/A/grants/E']={view:true};   // Єва — друг, якого прибираю я
+db['users/A/days/2026-05-05']={ex:[],note:'',u:1,by:'E',tp:{}};   // старий день від друга: не має сповіщати
 db['users/A/requests/C']={uid:'C',code:'CCCCCCCC',name:'Cat',at:now};
 db['users/A/requests/D']={uid:'D',code:'DDDDDDDD',name:'Dan',at:now};
 db['users/Z/blocked/A']={uid:'A',until:8.64e15};                 // Зед заблокував мене
@@ -90,6 +92,12 @@ eq('send to blocker refused',[await has('users/Z/requests/A'),(await text()).inc
 await p.fill('input[data-in=add]','CCCCCCCC');await p.click('[data-ac=add]');
 await p.waitForFunction(()=>__M.db['users/C/requests/A']);
 eq('normal request sent',(await M()).db['users/C/requests/A'].uid,'A');
+// 9. «Нове від друзів» через синхронізацію: старий день мовчки, новий день друга — сповіщення
+await p.waitForFunction(()=>localStorage.getItem('repup-inbox-A'));
+eq('initial sync silent',await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('repup-inbox-A'));return[s.init,s.seen,s.items.length]}),[true,['2026-05-05'],0]);
+await p.evaluate(()=>{__M.db['users/A/days/2026-06-06']={ex:[],note:'',u:Date.now(),by:'E',tp:{}};__M.notify('users/A/days/2026-06-06')});
+await p.waitForFunction(()=>JSON.parse(localStorage.getItem('repup-inbox-A')).items.length===1);
+eq('new friend day notified',await p.evaluate(()=>JSON.parse(localStorage.getItem('repup-inbox-A')).items.map(i=>i.k)),['2026-06-06']);
 eq('no page errors',errs,[]);
 await br.close();srv.kill();
 console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);

@@ -56,7 +56,7 @@ eq('unknown friend name fallback',await p.locator('#app').innerText().then(s=>s.
 await p.click('[data-a=ibxClear]');
 eq('inbox dismiss',await ev(()=>inbox.items.length),0);
 await ev(()=>{RepUpData.reset();view='cfg';render()});
-eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.14')),true);
+eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.15')),true);
 // інтерфейс: створити вправу й відмітити підхід
 await ev(()=>{cfg.lang=0;write(SKEY,cfg);view='day';date='2026-04-04';render()});
 await p.click('[data-a=edit]');
@@ -65,6 +65,7 @@ await p.click('#add button.primary');
 await p.click('[data-a=edit]');
 await p.click('[data-a=ok][data-j="0"]');
 eq('ui set done',await ev(()=>[days['2026-04-04'].ex[0].sets.map(x=>x.ok),days['2026-04-04'].ex[0].sets[0].d,stats(days['2026-04-04']).kg]),[[true,false],'3',150]);
+eq('clean caps 60 exercises',await ev(()=>clean({'2026-05-05':{ex:Array.from({length:70},()=>({name:'x',sets:[{w:'1',t:'1',d:'',ok:false}]})),u:1}})['2026-05-05'].ex.length),60);
 eq('version',await ev(()=>document.body.innerText.includes('RepUp')&&true),true);
 eq('no page errors',errs,[]);
 await br.close();

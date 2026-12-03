@@ -29,6 +29,8 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(['ex', 'note', 'u', 'tp', 'cur', 'by'])
         && request.resource.data.ex is list
         && request.resource.data.ex.size() <= 60
+        && request.resource.data.get('note', '') is string
+        && request.resource.data.get('note', '').size() <= 2000
         && request.resource.data.u is number
         && request.resource.data.u <= request.time.toMillis() + 3600000;
     }
@@ -51,6 +53,7 @@ service cloud.firestore {
         allow create: if signedIn() && request.auth.uid == from && uid != from
           && notBlocked(uid)
           && request.resource.data.keys().hasOnly(['uid', 'code', 'name', 'at'])
+          && request.resource.data.at is number
           && request.resource.data.uid == from
           && request.resource.data.code is string && request.resource.data.code.size() == 8
           && request.resource.data.name is string && request.resource.data.name.size() <= 80;
@@ -62,7 +65,9 @@ service cloud.firestore {
         allow create: if signedIn() && request.auth.uid == from
           && exists(/databases/$(database)/documents/users/$(request.auth.uid)/requests/$(uid))
           && request.resource.data.keys().hasOnly(['uid', 'code', 'name'])
-          && request.resource.data.uid == from;
+          && request.resource.data.uid == from
+          && request.resource.data.code is string && request.resource.data.code.size() == 8
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80;
         allow read, delete: if isOwner(uid);
       }
 
@@ -71,6 +76,7 @@ service cloud.firestore {
       match /removals/{from} {
         allow create: if signedIn() && request.auth.uid == from && uid != from
           && request.resource.data.keys().hasOnly(['uid', 'at'])
+          && request.resource.data.at is number
           && request.resource.data.uid == from;
         allow read, delete: if isOwner(uid) || (signedIn() && request.auth.uid == from);
       }

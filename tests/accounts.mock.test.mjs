@@ -50,6 +50,7 @@ return db};
 
 const br=await chromium.launch(),ctx=await br.newContext({locale:'en-GB',serviceWorkers:'block'}),p=await ctx.newPage(),errs=[];
 p.on('pageerror',e=>errs.push(e.message));
+await ctx.addInitScript(()=>{try{localStorage.setItem('repup-guide','1')}catch(e){}});
 await p.addInitScript(db=>{globalThis.__M={db,subs:[],log:[]}},seed());
 const B='https://www.gstatic.com/firebasejs/11.0.2/';
 for(const[n,k]of[['app','app'],['auth','auth'],['firestore','fs']])await p.route(B+'firebase-'+n+'.js',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:MOCK[k]}));

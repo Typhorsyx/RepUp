@@ -10,6 +10,7 @@ const url='file://'+path.resolve(path.dirname(fileURLToPath(import.meta.url)),'.
 let fails=0;const eq=(n,a,b)=>{const ok=JSON.stringify(a)===JSON.stringify(b);if(!ok)fails++;console.log((ok?'ok   ':'FAIL ')+n+(ok?'':'  got '+JSON.stringify(a)+' want '+JSON.stringify(b)))};
 const br=await chromium.launch(),ctx=await br.newContext({acceptDownloads:true}),p=await ctx.newPage(),errs=[];
 p.on('pageerror',e=>errs.push(e.message));
+await ctx.addInitScript(()=>{try{localStorage.setItem('repup-guide','1')}catch(e){}});
 await p.goto(url);
 const ev=f=>p.evaluate(f);
 // діапазони й кольори
@@ -37,7 +38,7 @@ await ev(()=>{localStorage.setItem(BAK+'abc',JSON.stringify({'2026-03-03':{ex:[]
 eq('backup card shown',await ev(()=>!!document.querySelector('[data-a=bakx]')),true);
 const [d1]=await Promise.all([p.waitForEvent('download'),p.click('[data-a=export]')]);
 const exp=JSON.parse(await (await import('node:fs/promises')).readFile(await d1.path(),'utf8'));
-eq('export has prefs',[exp.v,Object.keys(exp.prefs)],[2,['lang','unit','sets','reps']]);
+eq('export has prefs',[exp.v,Object.keys(exp.prefs)],[2,["lang","unit","sets","reps","xt","st"]]);
 const [d2]=await Promise.all([p.waitForEvent('download'),p.click('[data-a=bakx]')]);
 eq('backup export',Object.keys(JSON.parse(await (await import('node:fs/promises')).readFile(await d2.path(),'utf8')).days),['2026-03-03']);
 await p.click('[data-a=bakd]');await p.click('[data-a=bakd]');
@@ -56,7 +57,7 @@ eq('unknown friend name fallback',await p.locator('#app').innerText().then(s=>s.
 await p.click('[data-a=ibxClear]');
 eq('inbox dismiss',await ev(()=>inbox.items.length),0);
 await ev(()=>{RepUpData.reset();view='cfg';render()});
-eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.16')),true);
+eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.18')),true);
 // інтерфейс: створити вправу й відмітити підхід
 await ev(()=>{cfg.lang=0;write(SKEY,cfg);view='day';date='2026-04-04';render()});
 await p.click('[data-a=edit]');

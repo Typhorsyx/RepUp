@@ -34,6 +34,7 @@ const url='http://127.0.0.1:'+srv.address().port+'/';
 
 const br=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}),ctx=await br.newContext({viewport:{width:360,height:740},serviceWorkers:'block'}),p=await ctx.newPage(),errs=[];
 p.on('pageerror',e=>errs.push(e.message));
+await ctx.addInitScript(()=>{try{localStorage.setItem('repup-guide','1')}catch(e){}});
 await p.goto(url);await p.waitForFunction(()=>window.RepUpMusic&&window.RepUpTimer);
 const ev=f=>p.evaluate(f);
 await ev(()=>{cfg.lang=0;write(SKEY,cfg);render()});

@@ -26,11 +26,13 @@ service cloud.firestore {
     // допустимая форма документа-дня (для записи чужими):
     // только известные поля, и время изменения не дальше часа в будущее
     function dayOk() {
-      return request.resource.data.keys().hasOnly(['ex', 'note', 'u', 'tp', 'cur', 'by'])
+      return request.resource.data.keys().hasOnly(['ex', 'note', 'u', 'tp', 'cur', 'by', 'ts', 'te'])
         && request.resource.data.ex is list
         && request.resource.data.ex.size() <= 60
         && request.resource.data.get('note', '') is string
         && request.resource.data.get('note', '').size() <= 2000
+        && request.resource.data.get('ts', 0) is number
+        && request.resource.data.get('te', 0) is number
         && request.resource.data.u is number
         && request.resource.data.u <= request.time.toMillis() + 3600000;
     }

@@ -1,4 +1,4 @@
-// Необов'язкові тести 0.18: гайд (Node + Playwright):
+// Необов'язкові тести 0.21: інтерактивний гайд (Node + Playwright):
 //   node tests/guide.test.mjs
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
@@ -19,7 +19,7 @@ eq('first run shows guide',await shown(p),true);
 eq('main is inert',await p.evaluate(()=>document.querySelector('main').inert),true);
 eq('step 1 has no Back',(await clicks(p)).includes('Назад')||(await clicks(p)).includes('Back'),false);
 // далі до кінця
-const n=await p.evaluate(()=>GD.length);eq('6 steps',n,6);
+const n=await p.evaluate(()=>GD.length);eq('12 steps',n,12);
 for(let i=1;i<n;i++){await p.click('#gd [data-g=next]')}
 eq('last step: no Skip visible',await p.evaluate(()=>document.querySelector('#gd [data-g=skip]').hidden),true);
 eq('last step: Done label',await p.locator('#gd [data-g=next]').textContent(),'Готово');
@@ -46,7 +46,47 @@ await p.click('#gd [data-g=lang][data-l="2"]');
 eq('RU title',await title(p),'Добро пожаловать в RepUp');
 await p.click('#gd [data-g=skip]');
 eq('Skip closes',await shown(p),false);
-eq('every step has 3 languages',await p.evaluate(()=>GD.every(s=>s.h.length===3&&s.b.length>=3&&s.b.every(l=>l.length===3&&l.every(x=>x&&x.length>3)))),true);
+eq('every step has 3 languages',await p.evaluate(()=>GD.every(s=>s.h.length===3&&s.b.length>=1&&s.b.every(l=>l.length===3&&l.every(x=>x&&x.length>3)))),true);
+// 3b) підсвічування і переходи по сторінках
+await p.evaluate(()=>{cfg.lang=0;write(SKEY,cfg);render()});
+await p.click('[data-a=guide]');
+const overlap=(sel)=>p.evaluate(sel=>{const h=document.querySelector('#gd .gh').getBoundingClientRect(),t=document.querySelector(sel).getBoundingClientRect();return h.width>0&&h.left<=t.left&&h.top<=t.top&&h.right>=t.right&&h.bottom>=t.bottom},sel);
+await p.click('#gd [data-g=next]');await p.waitForTimeout(350);
+eq('step 2 highlights Workout tab',await overlap('#tabDay'),true);
+await p.click('#gd [data-g=next]');await p.click('#gd [data-g=next]');await p.waitForTimeout(350);
+eq('step 4 highlights Edit button',await overlap('[data-a=edit]'),true);
+await p.click('#gd [data-g=next]');await p.waitForTimeout(350);
+eq('step 5 opens edit mode and highlights form',await p.evaluate(()=>[editing,!!document.getElementById('add')]),[true,true]);
+eq('form highlighted',await overlap('#add'),true);
+await p.click('#gd [data-g=next]');await p.waitForTimeout(350);
+eq('step 6 shows demo circles, no hole',await p.evaluate(()=>[document.querySelectorAll('#gd .gdemo .plate').length,document.querySelector('#gd .gh').classList.contains('off'),editing]),[6,true,false]);
+await p.click('#gd [data-g=next]');await p.click('#gd [data-g=next]');await p.waitForTimeout(350);
+eq('step 8 moves to History',await p.evaluate(()=>view),'hist');
+eq('History tab highlighted',await overlap('#tabHist'),true);
+// клік по підсвіченому місцю = «Далі»
+await p.click('#gd .gh');
+eq('click on highlight advances',await p.evaluate(()=>[gi,view]),[8,'tm']);
+await p.keyboard.press('Escape');
+eq('closing restores original view/date/edit',await p.evaluate(()=>[view,editing,date===iso(new Date())]),['cfg',false,true]);
+eq('no page errors',errs,[]);
+await ctx.close();
+
+// 3c) пояснення до вправ
+({ctx,p,errs}=await open(()=>{try{localStorage.setItem('repup-guide','1')}catch(e){}}));
+await p.evaluate(()=>{date='2026-08-01';render()});
+await p.click('[data-a=edit]');
+await p.fill('#add [name=name]','Ривок');await p.fill('#add [name=how]','Широкий хват, спина рівна');
+await p.click('#add button.primary');
+eq('how saved on exercise',await p.evaluate(()=>days['2026-08-01'].ex[0].how),'Широкий хват, спина рівна');
+await p.fill('[data-how="0"]','Хват ширше, пауза внизу');
+eq('how edited',await p.evaluate(()=>days['2026-08-01'].ex[0].how),'Хват ширше, пауза внизу');
+await p.click('[data-a=edit]');
+eq('details shown when not editing',await p.evaluate(()=>document.querySelector('details.how p')?.textContent),'Хват ширше, пауза внизу');
+// нова вправа з тією ж назвою бере останнє пояснення
+await p.evaluate(()=>{date='2026-08-02';render()});
+await p.click('[data-a=edit]');await p.fill('#add [name=name]','Ривок');await p.click('#add button.primary');
+eq('reused explanation',await p.evaluate(()=>days['2026-08-02'].ex[0].how),'Хват ширше, пауза внизу');
+eq('clean keeps how',await p.evaluate(()=>clean({'2026-09-09':{u:1,ex:[{name:'x',how:'hi',sets:[{w:'',t:'1',d:'',ok:false}]}]}})['2026-09-09'].ex[0].how),'hi');
 eq('no page errors',errs,[]);
 await ctx.close();
 

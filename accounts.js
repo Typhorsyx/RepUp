@@ -39,8 +39,8 @@ blockedHint:['Заблоковані не можуть надсилати вам
 noSend:['Заявку не надіслано.','The request was not sent.','Заявка не отправлена.'],rmByFr:['прибрав(ла) вас із друзів.','removed you from friends.','убрал(а) вас из друзей.']};
 const HARD=8e15,PAUSE=3*864e5,BLOCK_UNTIL=8.64e15;
 let L=0,host=null,F=null,started=false,wired=false;
-const S={mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:null,fr:[],st:'init',ready:false,busy:false,rm:null,open:null,req:[],sent:[],blocked:[]};
-const t=k=>T[k][L],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=c=>c.slice(0,4)+'-'+c.slice(4);
+const S={fail:false,mode:'in',email:'',pass:'',name:'',nn:'',add:'',msg:'',user:null,me:null,fr:[],st:'init',ready:false,busy:false,rm:null,open:null,req:[],sent:[],blocked:[]};
+const t=k=>T[k][window.RepUpData?.lang?.()??L],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=c=>c.slice(0,4)+'-'+c.slice(4);
 const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>AL[b%32]).join('');
 const sortFr=()=>S.fr.sort((a,b)=>String(a.name).localeCompare(b.name));
 const errMsg=e=>{const c=e?.code||'';return t(/exists|already-in-use/.test(c)?'eExists':/invalid-email/.test(c)?'eEmail':/weak/.test(c)?'eWeak':/credential|user-not-found|wrong-password/.test(c)?'eCred':/network/.test(c)?'eNet':'eGen')};
@@ -57,7 +57,8 @@ async function start(){
 async function onUser(u){
   S.user=u;S.me=null;S.fr=[];S.sent=[];S.req=[];S.blocked=[];
   if(!u){stopSync();stopSocial();window.RepUpData?.leave();window.RepUpData?.reset?.()}
-  if(u){try{await profile(u);await friends()}catch(e){S.msg=t('eGen')}}
+  S.fail=false;
+  if(u){try{await profile(u);await friends()}catch(e){S.msg=t('eGen');if(!S.me)S.fail=true}}
   S.ready=true;draw();
   if(u&&S.me){startSync();startSocial()}
 }
@@ -70,7 +71,7 @@ function startSocial(){
     const list=[];
     await Promise.all(snap.docs.map(async d=>{const r=d.data();
       try{const c=await Fs.getDoc(Fs.doc(db,'codes',String(r.code)));if(c.exists()&&c.data().uid===d.id)list.push({uid:d.id,code:r.code,name:c.data().name})}catch(e){}}));
-    S.req=list.sort((a,b)=>String(a.name).localeCompare(b.name));badge();draw()},()=>{});
+    S.req=list.sort((a,b)=>String(a.name).localeCompare(b.name));badge();soft()},()=>{});
   so.u2=Fs.onSnapshot(Fs.collection(db,'users',me,'accepts'),async snap=>{for(const d of snap.docs)await takeAccept(d)},()=>{});
   so.u3=Fs.onSnapshot(Fs.collection(db,'users',me,'removals'),async snap=>{for(const d of snap.docs)await takeRemoval(d)},()=>{});
 }
@@ -81,9 +82,9 @@ async function takeRemoval(d){
     if(f&&!(added&&at&&at<added)){      // позначка старіша за поточну дружбу — ігнорую
       await Fs.deleteDoc(Fs.doc(db,'users',me,'friends',f.code));
       try{await Fs.deleteDoc(Fs.doc(db,'users',me,'grants',f.uid))}catch(e){}
-      S.fr=S.fr.filter(x=>x!==f);if(S.open===f.code)S.open=null;S.msg=f.name+' '+t('rmByFr');
+      S.fr=S.fr.filter(x=>x!==f);if(S.open===f.code)S.open=null;S.msg=f.name+' '+t('rmByFr');S.fresh=true;
     }
-    await Fs.deleteDoc(Fs.doc(db,'users',me,'removals',d.id));draw();
+    await Fs.deleteDoc(Fs.doc(db,'users',me,'removals',d.id));soft();
   }catch(e){}finally{so.busy.delete(key)}
 }
 // скасувати старі позначки «прибрав зі списку» між нами (після нової дружби)
@@ -111,11 +112,11 @@ async function takeAccept(d){
       await clearRemovals(d.id);
       await Fs.setDoc(Fs.doc(db,'users',me,'friends',a.code),{uid:d.id,name:c.data().name,addedAt:Fs.serverTimestamp()});
       if(!S.fr.some(f=>f.uid===d.id))S.fr.push({code:a.code,uid:d.id,name:c.data().name});
-      S.msg=c.data().name+' '+t('nowFriend');sortFr();await grants();
+      S.msg=c.data().name+' '+t('nowFriend');S.fresh=true;sortFr();await grants();
     }
     await Fs.deleteDoc(Fs.doc(db,'users',me,'accepts',d.id));
     try{await Fs.deleteDoc(Fs.doc(db,'users',me,'sent',d.id))}catch(e){}
-    S.sent=S.sent.filter(x=>x.uid!==d.id);draw();
+    S.sent=S.sent.filter(x=>x.uid!==d.id);soft();
   }catch(e){}finally{so.busy.delete(d.id)}
 }
 // чорний список (until дуже далеко) і «паузи» після відхилених заявок; прострочені паузи прибираю
@@ -139,7 +140,7 @@ async function checkSent(){
     gone.push(x)}catch(e){}}));
   if(!gone.length)return;
   for(const x of gone){try{await Fs.deleteDoc(Fs.doc(db,'users',me,'sent',x.uid))}catch(e){}}
-  S.sent=S.sent.filter(x=>!gone.includes(x));S.msg=gone.map(g=>g.name).join(', ')+': '+t('declined');
+  S.sent=S.sent.filter(x=>!gone.includes(x));S.msg=gone.map(g=>g.name).join(', ')+': '+t('declined');S.fresh=true;
 }
 // ---- права: що я дав другу (give) і що друг дав мені (got)
 async function grants(){
@@ -168,18 +169,19 @@ function startSync(){
   sy.st='wait';
   D.onSave=k=>{sy.dirty.add(k);clearTimeout(sy.timer);sy.timer=setTimeout(pushDays,600)};
   D.onPrefs=()=>{clearTimeout(sy.ptimer);sy.ptimer=setTimeout(pushPrefs,600)};
-  sy.unsub2=Fs.onSnapshot(Fs.doc(db,'users',uid),snap=>{const p=snap.data()?.prefs;if(p&&D.applyPrefs(p))draw();else if(D.prefs().pu>(+p?.pu||0))pushPrefs()},()=>{});
+  sy.unsub2=Fs.onSnapshot(Fs.doc(db,'users',uid),snap=>{const p=snap.data()?.prefs;if(p&&D.applyPrefs(p))soft();else if(D.prefs().pu>(+p?.pu||0))pushPrefs()},()=>{});
   sy.unsub=Fs.onSnapshot(col,snap=>{const map={};snap.forEach(d=>{map[d.id]=d.data()});
     D.friendDays?.(uid,map,id=>S.fr.find(f=>f.uid===id)?.name);        // нові дні від друзів → «Нове від друзів»
-    D.merge(map).forEach(k=>sy.dirty.add(k));sy.st='ok';sy.last=Date.now();if(sy.dirty.size)pushDays();draw()},
-    e=>{sy.st='err';draw()});
+    const cached=!!snap.metadata?.fromCache;      // без мережі знімок може бути порожнім: це не означає, що днів у хмарі немає
+    D.merge(map,cached).forEach(k=>sy.dirty.add(k));if(!cached){sy.st='ok';sy.last=Date.now();if(sy.dirty.size)pushDays()}soft()},
+    e=>{sy.st='err';soft()});
 }
 async function pushDays(){
   const D=window.RepUpData;if(!D||!S.user||!F)return;
   const{Fs,db}=F,col=Fs.collection(db,'users',S.user.uid,'days'),keys=[...sy.dirty];sy.dirty.clear();
   try{for(const k of keys){const v=D.get(k);if(v)await tmo(Fs.setDoc(Fs.doc(col,k),v))}sy.st='ok';sy.last=Date.now()}
   catch(e){keys.forEach(k=>sy.dirty.add(k));sy.st='err'}
-  draw();
+  soft();
 }
 // ---- відкрити тренування друга
 function openFriend(f){
@@ -221,6 +223,7 @@ const acts={
     if(S.mode==='reg')await Au.createUserWithEmailAndPassword(auth,S.email,S.pass);else await Au.signInWithEmailAndPassword(auth,S.email,S.pass);S.pass=''}),
   google:()=>run(()=>F.Au.signInWithPopup(F.auth,new F.Au.GoogleAuthProvider())),
   forgot:()=>run(async()=>{if(!S.email.trim()){S.msg=t('needEmail');return}await F.Au.sendPasswordResetEmail(F.auth,S.email.trim());S.msg=t('sent')}),
+  reprof:()=>{if(S.user)onUser(S.user)},
   out:()=>F.Au.signOut(F.auth),
   copy:async()=>{try{await navigator.clipboard.writeText(S.me.code);S.msg=t('copied')}catch(e){S.msg=fmt(S.me.code)}draw()},
   saveName:()=>run(async()=>{const name=S.nn.trim().slice(0,40);if(!name)return;const{Fs,db}=F,b=Fs.writeBatch(db);
@@ -271,15 +274,15 @@ const inp=(k,label,type,ac)=>'<label>'+label+'<input data-in="'+k+'" type="'+typ
 const pl=g=>g?[g.view&&t('sv'),g.add&&t('sa'),g.edit&&t('se')].filter(Boolean).join(', '):'';
 function friendRow(f,d){
   const o=S.open===f.code,g=f.give||{},ck=(k,l)=>'<label class="ck"><input type="checkbox" data-gr="'+k+'" data-c="'+f.code+'"'+(g[k]?' checked':'')+d+'>'+l+'</label>';
-  return '<div class="stack" style="border-top:1px solid var(--line);padding-top:10px"><div class="row between"><div><b>'+esc(f.name)+'</b><br><small>'+fmt(f.code)+'</small></div>'+
+  return '<div class="stack" style="border-top:1px solid var(--line);padding-top:10px"><div class="row between"><div><b>'+esc(f.name)+'</b><br><small>'+esc(fmt(f.code))+'</small></div>'+
     '<button data-ac="rm" data-c="'+f.code+'"'+(S.rm===f.code?' class="fail"':'')+'>'+t(S.rm===f.code?'sure':'rm')+'</button></div>'+
     '<div class="row between"><small>'+(f.got?.view?t('acc')+': '+pl(f.got):t('noAcc'))+'</small>'+(f.got?.view?'<button class="primary" data-ac="openF" data-c="'+f.code+'"'+d+'>'+t('openW')+'</button>':'')+'</div>'+
     '<button data-ac="perm" data-c="'+f.code+'" aria-expanded="'+o+'">'+t('permBtn')+(pl(g)?' · '+pl(g):'')+(o?' ▴':' ▾')+'</button>'+
     (o?ck('view',t('pView'))+ck('add',t('pAdd'))+ck('edit',t('pEdit'))+'<small>'+t('permHint')+'</small>':'')+'</div>';
 }
-const reqCard=d=>S.req.length?'<section class="card stack"><h2>'+t('reqTitle')+' · '+S.req.length+'</h2>'+S.req.map(r=>'<div class="stack" style="border-top:1px solid var(--line);padding-top:10px"><div><b>'+esc(r.name)+'</b><br><small>'+fmt(r.code)+'</small></div><div class="row" style="flex-wrap:wrap"><button class="primary" data-ac="accept" data-u="'+r.uid+'"'+d+'>'+t('accept')+'</button><button data-ac="decline" data-u="'+r.uid+'"'+d+'>'+t('decline')+'</button><button data-ac="block" data-u="'+r.uid+'"'+d+'>'+t('block')+'</button></div></div>').join('')+'</section>':'';
-const blockedRows=d=>S.blocked.length?'<h2 style="margin-top:8px">'+t('blockedTitle')+'</h2>'+S.blocked.map(x=>'<div class="row between"><div><b>'+esc(x.name)+'</b><br><small>'+fmt(String(x.code||'????????'))+'</small></div><button data-ac="unblock" data-u="'+x.uid+'"'+d+'>'+t('unblock')+'</button></div>').join('')+'<small>'+t('blockedHint')+'</small>':'';
-const sentRows=d=>S.sent.length?'<h2 style="margin-top:8px">'+t('sentTitle')+'</h2>'+S.sent.map(x=>'<div class="row between"><div><b>'+esc(x.name)+'</b><br><small>'+fmt(x.code)+' · '+t('waiting')+'</small></div><button data-ac="cancel" data-u="'+x.uid+'"'+d+'>'+t('cancel')+'</button></div>').join(''):'';
+const reqCard=d=>S.req.length?'<section class="card stack"><h2>'+t('reqTitle')+' · '+S.req.length+'</h2>'+S.req.map(r=>'<div class="stack" style="border-top:1px solid var(--line);padding-top:10px"><div><b>'+esc(r.name)+'</b><br><small>'+esc(fmt(r.code))+'</small></div><div class="row" style="flex-wrap:wrap"><button class="primary" data-ac="accept" data-u="'+r.uid+'"'+d+'>'+t('accept')+'</button><button data-ac="decline" data-u="'+r.uid+'"'+d+'>'+t('decline')+'</button><button data-ac="block" data-u="'+r.uid+'"'+d+'>'+t('block')+'</button></div></div>').join('')+'</section>':'';
+const blockedRows=d=>S.blocked.length?'<h2 style="margin-top:8px">'+t('blockedTitle')+'</h2>'+S.blocked.map(x=>'<div class="row between"><div><b>'+esc(x.name)+'</b><br><small>'+esc(fmt(String(x.code||'????????').padEnd(8,'?').slice(0,8)))+'</small></div><button data-ac="unblock" data-u="'+x.uid+'"'+d+'>'+t('unblock')+'</button></div>').join('')+'<small>'+t('blockedHint')+'</small>':'';
+const sentRows=d=>S.sent.length?'<h2 style="margin-top:8px">'+t('sentTitle')+'</h2>'+S.sent.map(x=>'<div class="row between"><div><b>'+esc(x.name)+'</b><br><small>'+esc(fmt(String(x.code||'').padEnd(8,'?').slice(0,8)))+' · '+t('waiting')+'</small></div><button data-ac="cancel" data-u="'+x.uid+'"'+d+'>'+t('cancel')+'</button></div>').join(''):'';
 function html(){
   if(S.st==='off')return '<p>'+t('off')+'</p>';
   if(S.st==='net')return '<p>'+t('net')+'</p><button data-ac="retry">'+t('retry')+'</button>';
@@ -289,19 +292,27 @@ function html(){
     (S.mode==='reg'?inp('name',t('name'),'text','nickname'):'')+inp('email',t('email'),'email','email')+inp('pass',t('pass'),'password',S.mode==='reg'?'new-password':'current-password')+
     '<button class="primary" data-ac="go"'+d+'>'+t(S.mode==='in'?'signin':'reg')+'</button>'+(S.mode==='in'?'<button data-ac="forgot"'+d+'>'+t('forgot')+'</button>':'')+
     '<button data-ac="google"'+d+'>'+t('google')+'</button>'+m+'</section>';
-  if(!S.me)return '<p>'+t('load')+'</p>'+m;
-  return '<section class="card stack"><small>'+esc(S.user.email||'')+'</small><div><small>'+t('yourId')+'</small><div class="num" style="font-size:36px;letter-spacing:.06em">'+fmt(S.me.code)+'</div></div>'+
+  if(!S.me)return '<p>'+t(S.fail?'eNet':'load')+'</p>'+m+(S.fail?'<button class="primary" data-ac="reprof"'+d+'>'+t('retry')+'</button><button data-ac="out">'+t('out')+'</button>':'');
+  return '<section class="card stack"><small>'+esc(S.user.email||'')+'</small><div><small>'+t('yourId')+'</small><div class="num" style="font-size:36px;letter-spacing:.06em">'+esc(fmt(S.me.code))+'</div></div>'+
     '<button data-ac="copy">'+t('copy')+'</button>'+inp('nn',t('name'),'text','nickname')+'<button data-ac="saveName"'+d+'>'+t('saveName')+'</button>'+(sy.st!=='off'?'<small>'+t(sy.st==='ok'?'cloudOk':sy.st==='wait'?'syncing':'cloudErr')+(sy.st==='ok'&&sy.last?' · '+t('lastSync')+' '+new Date(sy.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'</small><button data-ac="syncNow"'+d+'>'+t('syncNow')+'</button>':'')+'</section>'+
     reqCard(d)+'<section class="card stack"><h2>'+t('friends')+'</h2><div class="row"><input data-in="add" aria-label="'+t('addPh')+'" placeholder="'+t('addPh')+'" autocapitalize="characters" autocomplete="off" value="'+esc(S.add)+'"><button class="primary" data-ac="add"'+d+'>'+t('addBtn')+'</button></div>'+m+
     (S.fr.length?S.fr.map(f=>friendRow(f,d)).join(''):'<small>'+t('noFr')+'</small>')+sentRows(d)+blockedRows(d)+'</section>'+
     '<button data-ac="out">'+t('out')+'</button>';
 }
-function draw(){if(host?.isConnected&&host.dataset.v==='fr')host.innerHTML=html()}
+function draw(){pend=false;if(host?.isConnected&&host.dataset.v==='fr')host.innerHTML=html()}
+// перемальовування з фону (хмара, заявки): не збиваємо введення; відкладене виконується, коли поле втратило фокус
+let pend=false;
+const typingHere=()=>{const a=document.activeElement;return !!(a&&host?.contains(a)&&a.matches('input[data-in]'))};
+function soft(){if(typingHere()){pend=true;return}draw()}
 function wire(){
   if(wired)return;wired=true;
   host.addEventListener('click',ev=>{const b=ev.target.closest('[data-ac]');if(b&&host.dataset.v==='fr'&&acts[b.dataset.ac])acts[b.dataset.ac](b)});
   host.addEventListener('change',ev=>{const k=ev.target.dataset?.gr;if(k)setGrant(ev.target.dataset.c,k,ev.target.checked)});
+  host.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend&&!typingHere())draw()},600)});
   host.addEventListener('input',ev=>{const k=ev.target.dataset?.in;if(k)S[k]=ev.target.value});
   host.addEventListener('keydown',ev=>{const k=ev.target.dataset?.in;if(ev.key==='Enter'&&k)acts[k==='add'?'add':k==='nn'?'saveName':'go']()});
 }
-window.RepUpAccounts={show(el,lang){host=el;L=lang;wire();S.msg='';draw();start();if(S.user&&S.fr.length)grants().then(draw);if(S.user&&S.me)checkSent().then(draw)}};
+window.RepUpAccounts={show(el,lang){host=el;L=lang;wire();if(!S.fresh)S.msg='';S.fresh=false;draw();start();if(S.user&&S.fr.length)grants().then(draw);if(S.user&&S.me)checkSent().then(draw)}};
+// старт одразу при завантаженні (а не лише після відкриття вкладки 👥), щоб синхронізація й сповіщення працювали завжди
+addEventListener('online',()=>{if(!started)start();else if(S.user&&!S.me)onUser(S.user)});
+start();

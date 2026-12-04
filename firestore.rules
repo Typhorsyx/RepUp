@@ -29,6 +29,8 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(['ex', 'note', 'u', 'tp', 'cur', 'by', 'ts', 'te'])
         && request.resource.data.ex is list
         && request.resource.data.ex.size() <= 60
+        && request.resource.data.get('tp', {}) is map
+        && request.resource.data.get('cur', 0) is number
         && request.resource.data.get('note', '') is string
         && request.resource.data.get('note', '').size() <= 2000
         && request.resource.data.get('ts', 0) is number
@@ -104,12 +106,12 @@ service cloud.firestore {
         allow read: if isOwner(uid) || canView(uid);
         // новый день: владелец или друг с правом «добавлять» (ставит себя в поле by)
         allow create: if isOwner(uid)
-          || (canAdd(uid) && dayOk() && request.resource.data.by == request.auth.uid);
+          || (canAdd(uid) && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && dayOk() && request.resource.data.by == request.auth.uid);
         // изменение: владелец, друг с правом «редактировать»,
         // либо друг с правом «добавлять» — только в днях, которые создал сам;
         // поле by при этом менять нельзя
         allow update: if isOwner(uid)
-          || (canView(uid) && dayOk() && byKept()
+          || (canView(uid) && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && dayOk() && byKept()
               && (canEdit(uid)
                   || (canAdd(uid) && resource.data.get('by', '') == request.auth.uid)));
         allow delete: if isOwner(uid);

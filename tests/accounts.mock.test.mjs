@@ -55,6 +55,9 @@ await p.addInitScript(db=>{globalThis.__M={db,subs:[],log:[]}},seed());
 const B='https://www.gstatic.com/firebasejs/11.0.2/';
 for(const[n,k]of[['app','app'],['auth','auth'],['firestore','fs']])await p.route(B+'firebase-'+n+'.js',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:MOCK[k]}));
 await p.goto('http://localhost:'+PORT+'/');
+// 0.19: синхронізація стартує без відкриття вкладки 👥
+await p.waitForTimeout(1500);
+eq('sync starts without opening friends tab',await p.evaluate(()=>typeof RepUpData.onSave),'function');
 await p.click('#tabFr');
 await p.waitForSelector('[data-ac=accept]',{timeout:8000}).catch(async e=>{console.log('BODY:',await p.locator('#app').innerText());throw e});
 const M=()=>p.evaluate(()=>({keys:Object.keys(__M.db),db:__M.db}));

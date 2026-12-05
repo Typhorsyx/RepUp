@@ -99,6 +99,11 @@ body[data-v=tm] #dockT,body[data-v=mu] #dockM{display:none}
 .gdemo{display:flex;gap:8px;justify-content:center}.gdemo .plate{width:38px;height:38px;display:inline-grid;place-items:center;font-size:17px;animation:fi .35s both}
 .gdots{display:flex;gap:6px}.gdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.gdots i.on{background:var(--blue)}
 .gl{min-height:32px;padding:2px 10px;border-radius:16px;font-size:14px}.gl[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 15%,var(--card));border-color:color-mix(in srgb,var(--blue) 38%,transparent);font-weight:600}
+.set>b.ad{color:var(--blue)}.stm b{color:var(--ink)}.cmt{display:block;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sn{display:grid;gap:6px;margin:4px 0 0 28px}.sn .chips{flex-wrap:nowrap}.sn .chips button{min-width:44px;font-weight:600}.sn input{min-height:36px}
+.exb[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 15%,var(--card));border-color:color-mix(in srgb,var(--blue) 38%,transparent)}
+.tgp{display:inline-block;padding:1px 8px;border-radius:10px;border:1px solid var(--line);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tgp.full,.tgp.mid,.tgp.half,.tgp.low,.tgp.fail,.tgp.over{border-color:var(--c)}
 </style>
 </head>
 <body>
@@ -153,6 +158,31 @@ wCont:['Продовжити','Resume','Продолжить'],wRes:['Скину
 rest:['відпочинок','rest','отдых'],tgT:['Хронометраж','Timing','Хронометраж'],tgX:['Час виконання вправ (кнопки «Почати» й «Закінчити» на картці вправи)','Exercise time (Start and Finish buttons on the exercise card)','Время выполнения упражнений (кнопки «Начать» и «Закончить» на карточке упражнения)'],
 tgS:['Час кожного підходу (перший дотик до кружка — старт підходу, другий — готово)','Time of each set (first tap on the circle starts the set, second marks it done)','Время каждого подхода (первое нажатие на кружок — старт подхода, второе — готово)'],
 tgH:['Час тренування (кнопка зверху) доступний завжди. Старт вправи або підходу сам запускає тренування, якщо це сьогодні. Коли виконано всі підходи вправи, вона завершується сама.','Workout time (the button at the top) is always available. Starting an exercise or a set also starts the workout if it is today. When all sets of an exercise are done, it finishes by itself.','Время тренировки (кнопка сверху) доступно всегда. Старт упражнения или подхода сам запускает тренировку, если это сегодня. Когда выполнены все подходы упражнения, оно завершается само.']});
+Object.assign(T,{xsetB:['+ Додатковий підхід','+ Extra set','+ Дополнительный подход'],adL:['додатковий підхід','extra set','дополнительный подход'],noteB:['Коментарі та оцінка','Notes and rating','Комментарии и оценка'],
+cmxL:['Коментар до вправи','Exercise comment','Комментарий к упражнению'],cmxPh:['Напр.: було важко, зменшив вагу','E.g. felt heavy, lowered the weight','Напр.: было тяжело, уменьшил вес'],cmsPh:['Коментар до підходу','Set comment','Комментарий к подходу'],
+rateL:['Як пройшов підхід','How the set went','Как прошёл подход'],rt1:['Добре','Good','Хорошо'],rt2:['Нормально','So-so','Нормально'],rt3:['Погано','Poor','Плохо']});
+Object.assign(T,{tgGoal:['ціль','goal','цель'],tgL:['Цільовий час вправи, хв або м:с (необов’язково)','Target time, min or m:s (optional)','Целевое время упражнения, мин или м:с (необязательно)'],
+tgTitle:['Цільовий час вправи. «≈» — рекомендований за вашою історією','Exercise target time. “≈” means recommended from your history','Целевое время упражнения. «≈» — рекомендовано по вашей истории'],
+tgLegT:['Колір часу вправи відносно цілі','Exercise time color vs. target','Цвет времени упражнения относительно цели'],
+tgRec:['Якщо ціль не задано, береться рекомендована: медіана часу цієї вправи в попередніх тренуваннях (потрібно щонайменше 2).','If no target is set, a recommended one is used: the median time of this exercise in earlier workouts (at least 2 are needed).','Если цель не задана, берётся рекомендованная: медиана времени этого упражнения в прошлых тренировках (нужно минимум 2).'],
+tg_full:['до половини цілі','up to half of the target','до половины цели'],tg_mid:['від половини до цілі (і трохи далі)','from half to the target (and a bit beyond)','от половины до цели (и чуть дальше)'],
+tg_half:['перевищено приблизно на 1/6 (5 хв із 30)','over by about 1/6 (5 min of 30)','превышено примерно на 1/6 (5 мин из 30)'],tg_low:['перевищено на 1/4 (7,5 хв із 30)','over by 1/4 (7.5 min of 30)','превышено на 1/4 (7,5 мин из 30)'],
+tg_fail:['перевищено на 1/3 (10 хв із 30)','over by 1/3 (10 min of 30)','превышено на 1/3 (10 мин из 30)'],tg_over:['перевищено на половину й більше','over by half or more','превышено на половину и больше']});
+// ціль часу вправи: колір за відношенням часу до цілі (пороги — частки цілі: до 1/2 зелений, далі лаймовий, від 7/6 жовтий, 5/4 помаранчевий, 4/3 червоний, 3/2 фіолетовий)
+const GT=['full','mid','half','low','fail','over'];
+const gtCls=(sec,g)=>{if(!(g>0))return'';const r=sec/g,e=1e-9;return r>1.5-e?'over':r>4/3-e?'fail':r>1.25-e?'low':r>7/6-e?'half':r>.5+e?'mid':'full'};
+const tgParse=v=>{v=String(v??'').trim().replace(',','.');if(!v)return 0;if(v.includes(':'))return Math.min(86400,Math.round(tsec(v)));const n=parseFloat(v);return n>0?Math.min(86400,Math.round(n*60)):0};
+// рекомендована ціль: медіана часу вправи в останніх 5 минулих тренуваннях (мін. 2), округлена до 30 с
+function recT(name){
+  const c=canon(name),a=[];
+  for(const k of Object.keys(days).filter(k=>k<date).sort().reverse()){
+    const e=days[k].ex.find(e=>!e.skip&&canon(e.name)===c&&e.ts&&e.te>e.ts);
+    if(e){const v=(e.te-e.ts)/1000;if(v>=30&&v<=14400)a.push(v);if(a.length>=5)break}
+  }
+  if(a.length<2)return 0;a.sort((x,y)=>x-y);return Math.max(30,Math.round(a[a.length>>1]/30)*30);
+}
+const tgOf=e=>{if(+e.tg>0)return{s:+e.tg,rec:false};if(viewing)return null;const r=recT(e.name);return r?{s:r,rec:true}:null};
+const nOpen=new Set();
 const KINDS={snatch:['Ривок','Snatch','Рывок'],cj:['Поштовх','Clean & jerk','Толчок'],combo:['Комбінована','Combined','Комбинированная'],intro:['Вхідна (після перерви)','Re-entry (after a break)','Вводная (после перерыва)']};
 const STY={classic:['Класична','Classic','Классическая'],light:['Легка','Light','Лёгкая'],heavy:['Важка','Heavy','Тяжёлая'],tech:['Технічна','Technique','Техническая'],rec:['Відновлювальна','Recovery','Восстановительная']};
 const EX=[['Ривок','Snatch','Рывок'],['Поштовх','Clean and jerk','Толчок'],['Взяття на груди','Clean','Взятие на грудь'],['Поштовх від грудей','Jerk','Толчок от груди'],['Ривкова тяга','Snatch pull','Рывковая тяга'],['Поштовхова тяга','Clean pull','Толчковая тяга'],['Присідання на спині','Back squat','Приседания на спине'],['Присідання на грудях','Front squat','Приседания на груди'],['Станова тяга','Deadlift','Становая тяга'],['Жим стоячи','Overhead press','Жим стоя'],['Жим лежачи','Bench press','Жим лёжа'],['Підтягування','Pull-ups','Подтягивания'],['Віджимання','Push-ups','Отжимания'],['Прес','Abs','Пресс']];
@@ -186,7 +216,7 @@ const hm=ms=>new Date(ms).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-dig
 const pRun=x=>!!x.ts&&!x.te&&!x.ok;
 const pCls=(x,e)=>'plate '+state(x,e)+(pRun(x)?' run':!x.ok&&cfg.st&&!viewing?' go':'');
 const pTxt=(x,e,i,j)=>pRun(x)?'<span data-live="s:'+i+':'+j+'">'+clk(dur(x))+'</span>':!x.ok&&cfg.st&&!viewing?'▶':mark(x,e);
-const stm=(e,j)=>{const x=e.sets[j],p=e.sets[j-1],a=[];if(x.ts&&x.te)a.push(clk(dur(x)));if(p?.te&&x.ts&&x.ts>=p.te)a.push(t('rest')+' '+clk((x.ts-p.te)/1000));return a.length?'<small class="stm">'+a.join(' · ')+'</small>':''};
+const stm=(e,j)=>{const x=e.sets[j],p=e.sets[j-1],a=[];if(x.ad)a.push(t('adL'));if(x.ts&&x.te)a.push(clk(dur(x)));if(p?.te&&x.ts&&x.ts>=p.te)a.push(t('rest')+' '+clk((x.ts-p.te)/1000));return a.length?'<small class="stm">'+a.join(' · ')+'</small>':''};
 const trng=v=>{const a=String(v??'').split(/\s*[-–—]\s*/).filter(Boolean).slice(0,2).map(tsec);return a.length?[Math.min(...a),Math.max(...a)]:[0,0]};
 let days=read(KEY),date=iso(new Date()),view='day',msg='',prompt_=null,editing=false;
 Object.values(days).forEach(v=>v?.ex?.forEach(e=>e?.sets?.forEach(x=>{if(x.dw===undefined)x.dw=mdw(x)})));
@@ -199,7 +229,7 @@ const ro=()=>!!viewing&&!canWrite();
 const permTxt=p=>[p.view&&t('pv'),p.add&&t('pa'),p.edit&&t('pe')].filter(Boolean).join(' · ');
 const vBanner=()=>'<section class="card stack"><div class="row between"><div><small>'+t('vOf')+'</small><br><b>'+esc(viewing.name)+'</b><br><small>'+permTxt(viewing.perm)+'</small></div><button data-a="leave">'+t('vBack')+'</button></div><small id="vst">'+(viewing.err?'⚠ '+t('wfail'):ro()&&view==='day'?t('roHint'):'')+'</small></section>';
 function lock(){
-  document.querySelectorAll('#app input:not(#date),#app textarea,#app select,#app [data-a=ok],#app [data-a=cur],#app [data-a=skip],#app [data-a=copy],#app [data-a=cp]').forEach(e=>e.disabled=true);
+  document.querySelectorAll('#app input:not(#date),#app textarea,#app select,#app [data-a=ok],#app [data-a=cur],#app [data-a=skip],#app [data-a=copy],#app [data-a=cp],#app [data-a=xset],#app [data-a=rate]').forEach(e=>e.disabled=true);
   document.querySelectorAll('#app [data-a=edit]').forEach(e=>e.style.display='none');
 }
 const tmo=(p,ms=10000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
@@ -293,7 +323,7 @@ const cin=(f,v)=>'<input data-tc="'+f+'" maxlength="30" placeholder="'+t('custom
 function titleEdit(d){const p=d.tp||{};return '<section class="card stack"><h2>'+t('ttl')+'</h2><label>'+t('kind')+sel('k',KINDS,p.k)+'</label>'+(p.k==='custom'?cin('k',p.ck):'')+'<label>'+t('style')+sel('s',STY,p.s)+'</label>'+(p.s==='custom'?cin('s',p.cs):'')+'</section>'}
 function cpBlock(d){const n=parse(date);n.setDate(n.getDate()+1);return d.ex.length?'<section class="card stack"><label>'+t('cpTo')+'<input type="date" id="cpDate" value="'+iso(n)+'"></label><button data-a="cp">'+t('cp')+'</button><p role="status">'+esc(msg)+'</p></section>':''}
 function copyTo(){const to=$('cpDate').value,src=day();if(!to||to===date)return;if(!canWrite(to))return;const dst=days[to]||(days[to]={ex:[],note:'',u:0,...(viewing?{by:viewing.me}:{})});dst.u=Date.now();if(!dst.tp&&src.tp)dst.tp={...src.tp};
-  if(dst.ex.length+src.ex.length>60){msg=t('maxEx');render();return}dst.ex.push(...src.ex.map(e=>({name:e.name,...(isT(e)?{m:'t'}:{}),...(e.bw?{bw:true}:{}),...(e.how?{how:e.how}:{}),sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',dw:'',ok:false}))})));save(to);msg=t('copied')+': '+parse(to).toLocaleDateString(loc());render()}
+  if(dst.ex.length+src.ex.length>60){msg=t('maxEx');render();return}dst.ex.push(...src.ex.map(e=>({name:e.name,...(isT(e)?{m:'t'}:{}),...(e.bw?{bw:true}:{}),...(e.how?{how:e.how}:{}),...(+e.tg>0?{tg:+e.tg}:{}),sets:e.sets.filter(x=>!x.ad).map(x=>({w:x.w,t:x.t,d:'',dw:'',ok:false}))})));save(to);msg=t('copied')+': '+parse(to).toLocaleDateString(loc());render()}
 function edit(){const d=days[date]||(days[date]={...day(),...(viewing?{by:viewing.me}:{})});d.u=Date.now();return d}
 function saveMany(ks){
   if(viewing){ks.forEach(k=>vDirty.add(k));clearTimeout(vTimer);vTimer=setTimeout(()=>vFlush(),500);return}
@@ -351,6 +381,7 @@ function resolve(name){
 }
 function updateSug(){
   const box=$('sug'),inp=document.querySelector('#add [name=name]');if(!box||!inp)return;
+  const tg=document.querySelector('#add [name=tg]');if(tg){const r=recT(inp.value);tg.placeholder=r?clk(r):'30'}
   box.innerHTML=suggest(inp.value).map(n=>'<button type="button" data-a="pick" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('');
 }
 const isDone=e=>e.sets.every(x=>x.ok);
@@ -361,12 +392,13 @@ function wCard(d){
   return '<section class="card row between"><div><small>'+t('wDur')+'</small><div class="num">'+clk(dur(d))+'</div><small>'+hm(d.ts)+' – '+hm(d.te)+'</small></div>'+(own?'<div class="row" style="flex-wrap:wrap;justify-content:flex-end"><button data-a="tmr" data-w="wc">'+t('wCont')+'</button><button data-a="tmr" data-w="wr">'+t('wRes')+'</button></div>':'')+'</section>';
 }
 function xRow(e,i){
-  const ctl=cfg.xt&&!viewing;
-  if(!e.ts)return ctl?'<div class="row xt"><button data-a="tmr" data-w="xs" data-i="'+i+'">▶ '+t('xStart')+'</button></div>':'';
+  const ctl=cfg.xt&&!viewing,g=cfg.xt||e.ts?tgOf(e):null;
+  const pill=(cls,live)=>g?'<span class="tgp '+cls+'"'+(live?' data-gtl="'+i+'" data-gts="'+g.s+'"':'')+' title="'+esc(t('tgTitle'))+'">'+t('tgGoal')+' '+(g.rec?'≈ ':'')+clk(g.s)+'</span>':'';
+  if(!e.ts)return ctl?'<div class="row xt"><button data-a="tmr" data-w="xs" data-i="'+i+'">▶ '+t('xStart')+'</button>'+pill('',false)+'</div>':'';
   const run=!e.te;
-  return '<div class="row between xt"><span>'+t('xTime')+' <b'+(run?' data-live="e:'+i+'"':'')+'>'+clk(dur(e))+'</b></span>'+(ctl?(run?'<button data-a="tmr" data-w="xe" data-i="'+i+'">■ '+t('xEnd')+'</button>':'<span class="row"><button data-a="tmr" data-w="xc" data-i="'+i+'">'+t('wCont')+'</button><button data-a="tmr" data-w="xr" data-i="'+i+'">'+t('wRes')+'</button></span>'):'')+'</div>';
+  return '<div class="row between xt"><span>'+t('xTime')+' <b'+(run?' data-live="e:'+i+'"':'')+'>'+clk(dur(e))+'</b> '+pill(g?gtCls(dur(e),g.s):'',run)+'</span>'+(ctl?(run?'<button data-a="tmr" data-w="xe" data-i="'+i+'">■ '+t('xEnd')+'</button>':'<span class="row"><button data-a="tmr" data-w="xc" data-i="'+i+'">'+t('wCont')+'</button><button data-a="tmr" data-w="xr" data-i="'+i+'">'+t('wRes')+'</button></span>'):'')+'</div>';
 }
-const tgCard=()=>'<section class="card stack"><h2>'+t('tgT')+'</h2><label class="ck"><input type="checkbox" data-tg="xt"'+(cfg.xt?' checked':'')+'>'+t('tgX')+'</label><label class="ck"><input type="checkbox" data-tg="st"'+(cfg.st?' checked':'')+'>'+t('tgS')+'</label><small>'+t('tgH')+'</small></section>';
+const tgCard=()=>'<section class="card stack"><h2>'+t('tgT')+'</h2><label class="ck"><input type="checkbox" data-tg="xt"'+(cfg.xt?' checked':'')+'>'+t('tgX')+'</label><label class="ck"><input type="checkbox" data-tg="st"'+(cfg.st?' checked':'')+'>'+t('tgS')+'</label><small>'+t('tgH')+'</small>'+(cfg.xt?'<h2>'+t('tgLegT')+'</h2><small>'+t('tgRec')+'</small><div class="legend">'+GT.map(c=>'<div class="row"><span class="dot '+c+'"></span><small>'+t('tg_'+c)+'</small></div>').join('')+'</div>':'')+'</section>';
 // дії хронометражу (виконуються всередині edit())
 function timing(w,d,i,u0){
   const n=Date.now(),e=d.ex[i],today=date===iso(new Date());
@@ -383,7 +415,8 @@ function timing(w,d,i,u0){
 }
 // «живі» лічильники (без повного перемальовування)
 setInterval(()=>{if(document.hidden||view!=='day')return;const d=days[date];if(!d)return;
-  document.querySelectorAll('[data-live]').forEach(el=>{const[k,i,j]=el.dataset.live.split(':'),o=k==='w'?d:k==='e'?d.ex[i]:d.ex[i]?.sets[j];if(o?.ts&&!o.te)el.textContent=clk(dur(o))})},1000);
+  document.querySelectorAll('[data-live]').forEach(el=>{const[k,i,j]=el.dataset.live.split(':'),o=k==='w'?d:k==='e'?d.ex[i]:d.ex[i]?.sets[j];if(o?.ts&&!o.te)el.textContent=clk(dur(o))});
+  document.querySelectorAll('[data-gtl]').forEach(el=>{const e=d.ex[el.dataset.gtl];if(e?.ts&&!e.te)el.className='tgp '+gtCls(dur(e),+el.dataset.gts)})},1000);
 function curIdx(d){const c=d.cur;if(Number.isInteger(c)&&d.ex[c]&&!d.ex[c].skip&&!isDone(d.ex[c]))return c;return d.ex.findIndex(e=>!e.skip&&!isDone(e))}
 function paint(){const d=day(),c=curIdx(d);document.querySelectorAll('[data-card]').forEach(el=>{const i=+el.dataset.card,e=d.ex[i];if(!e)return;el.classList.toggle('cur',i===c);el.classList.toggle('fin',!e.skip&&isDone(e)&&i!==c);const b=el.querySelector('[data-a=cur]');if(b)b.hidden=i===c})}
 function summary(){
@@ -406,7 +439,7 @@ function settings(){
   return '<section class="card stack">'+opt('lang',[[0,'Українська'],[1,'English'],[2,'Русский']])+opt('theme',['auto','light','dark'].map(v=>[v,t(v)]))+
   opt('unit',[['kg','kg'],['lb','lb']])+'<small>'+t('unitHint')+'</small>'+opt('sets',range(10))+opt('reps',range(20))+'</section>'+legend()+
   '<section class="card stack"><h2>'+t('data')+'</h2><small>'+t('local')+'</small><button class="primary" data-a="export">'+t('exp')+'</button><label>'+t('imp')+'<input type="file" id="file" accept=".json,application/json"></label><small>'+t('impHint')+'</small><p role="status">'+esc(msg)+'</p><button data-a="wipe">'+t('wipe')+'</button></section>'+
-  tgCard()+ntfCard()+bakCard()+'<section class="card stack"><button data-a="guide">'+t('gOpen')+'</button></section><section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section><small>RepUp 0.21</small>';
+  tgCard()+ntfCard()+bakCard()+'<section class="card stack"><button data-a="guide">'+t('gOpen')+'</button></section><section class="card stack"><h2>'+t('install')+'</h2>'+(prompt_?'<button data-a="install">'+t('install')+'</button>':'')+'<small>'+t('hint')+'</small></section><small>RepUp 0.23</small>';
 }
 // копії даних попередніх акаунтів (створює accounts.js при вході в інший акаунт)
 function baks(){const r=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(BAK))r.push([k,Object.keys(JSON.parse(localStorage.getItem(k))||{}).length])}}catch(e){}return r.sort()}
@@ -430,20 +463,23 @@ function render0(){
   const d=day();
   const field=(n,l,v,m='numeric',ph='')=>'<label>'+l+'<input name="'+n+'" inputmode="'+m+'"'+(ph?' placeholder="'+ph+'"':'')+' maxlength="12" value="'+v+'"></label>';
   const cin=(f,x,i,j,lab,ph,m)=>'<input inputmode="'+m+'" maxlength="12" data-i="'+i+'" data-j="'+j+'" data-f="'+f+'" value="'+esc(x[f]??'')+'" placeholder="'+esc(ph||'')+'" aria-label="'+lab+', '+t('set')+' '+(j+1)+'">';
+  const nOn=i=>nOpen.has(date+'|'+i),qs=q=>q==='-'?'−':q;
+  const snote=(x,i,j)=>nOn(i)?'<div class="sn"><div class="chips" role="group" aria-label="'+t('rateL')+', '+t('set')+' '+(j+1)+'">'+[['+','rt1'],['±','rt2'],['-','rt3']].map(([q,k])=>'<button data-a="rate" data-i="'+i+'" data-j="'+j+'" data-q="'+q+'" aria-pressed="'+(x.q===q)+'" title="'+t(k)+'" aria-label="'+t(k)+'">'+qs(q)+'</button>').join('')+'</div><input data-cms="'+i+':'+j+'" maxlength="200" placeholder="'+esc(t('cmsPh'))+'" value="'+esc(x.cm||'')+'" aria-label="'+t('cmsPh')+', '+t('set')+' '+(j+1)+'"></div>':(x.q||x.cm)?'<small class="stm">'+(x.q?'<b>'+qs(x.q)+'</b>':'')+(x.q&&x.cm?' · ':'')+esc(x.cm||'')+'</small>':'';
+  const xnote=(e,i)=>nOn(i)?'<label>'+t('cmxL')+'<textarea data-cmx="'+i+'" rows="2" maxlength="500" placeholder="'+esc(t('cmxPh'))+'">'+esc(e.cm||'')+'</textarea></label>':e.cm?'<small class="cmt">💬 '+esc(e.cm)+'</small>':'';
   const planCell=(x,i,j,e)=>editing?'<div class="pl">'+(e.bw?'':cin('w',x,i,j,t('w')+' ('+t('t')+')','50-60','text'))+cin('t',x,i,j,t(isT(e)?'mTime':'nreps')+' ('+t('t')+')',isT(e)?'45-60':'6-8','text')+'</div>':'<span class="plan">'+(e.bw?'':(x.w?esc(x.w):'–')+' × ')+(x.t?esc(x.t):'–')+'</span>';
   $('app').innerHTML=(viewing?'':inboxCard())+'<div class="row between" id="dnav"><button data-a="prev" aria-label="'+t('prev')+'">‹</button><input type="date" id="date" aria-label="'+t('date')+'" value="'+date+'"><button data-a="next" aria-label="'+t('next')+'">›</button><button data-a="today">'+t('today')+'</button></div>'+
   '<div class="row between" style="margin-top:12px"><h2>'+parse(date).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})+'</h2><button data-a="edit" class="edbtn'+(editing?' primary':'')+'" aria-pressed="'+editing+'">'+(editing?t('fin'):'✎ '+t('editB'))+'</button></div>'+
   (editing?titleEdit(d):titleStr(d)?'<p class="ttl">'+esc(titleStr(d))+'</p>':'')+wCard(d)+'<div id="sum"></div>'+
   d.ex.map((e,i)=>{const l=last(e.name),c=curIdx(d)===i,cls=e.skip?'skp':c?'cur':isDone(e)?'fin':'';
-    const acts='<div class="acts">'+(e.skip?'':(isT(e)&&!viewing?'<button class="exb" data-a="tmx" data-i="'+i+'" title="'+t('tmx')+'" aria-label="'+t('tmx')+'">⏱</button>':'')+'<button class="exb" data-a="cur" data-i="'+i+'" title="'+t('mkCur')+'" aria-label="'+t('mkCur')+'"'+(c?' hidden':'')+'>▶</button><button class="exb" data-a="skip" data-i="'+i+'" title="'+t('skip')+'" aria-label="'+t('skip')+'">⊘</button>')+(editing?'<button data-a="del" data-i="'+i+'">'+t('del')+'</button>':'')+'</div>';
+    const acts='<div class="acts">'+(e.skip?'':(isT(e)&&!viewing?'<button class="exb" data-a="tmx" data-i="'+i+'" title="'+t('tmx')+'" aria-label="'+t('tmx')+'">⏱</button>':'')+'<button class="exb" data-a="cur" data-i="'+i+'" title="'+t('mkCur')+'" aria-label="'+t('mkCur')+'"'+(c?' hidden':'')+'>▶</button><button class="exb" data-a="skip" data-i="'+i+'" title="'+t('skip')+'" aria-label="'+t('skip')+'">⊘</button><button class="exb" data-a="note" data-i="'+i+'" title="'+t('noteB')+'" aria-label="'+t('noteB')+'" aria-pressed="'+nOn(i)+'">💬</button>')+(editing?'<button data-a="del" data-i="'+i+'">'+t('del')+'</button>':'')+'</div>';
     if(e.skip)return '<section class="card skp" data-card="'+i+'"><div class="row between"><h2>'+esc(e.name)+'</h2>'+acts+'</div><div class="row between" style="margin-top:6px"><small>'+t('skipped')+'</small><button data-a="skip" data-i="'+i+'">'+t('unskip')+'</button></div></section>';
-    return '<section class="card '+cls+'" data-card="'+i+'"><div class="row between"><h2>'+esc(e.name)+'</h2>'+acts+'</div>'+(l?'<small>'+esc(l)+'</small>':'')+(editing?'<label>'+t('howL')+'<textarea data-how="'+i+'" rows="2" maxlength="500" placeholder="'+esc(t('howPh'))+'">'+esc(e.how||'')+'</textarea></label>':e.how?'<details class="how"><summary>ⓘ '+t('howS')+'</summary><p>'+esc(e.how)+'</p></details>':'')+xRow(e,i)+
+    return '<section class="card '+cls+'" data-card="'+i+'"><div class="row between"><h2>'+esc(e.name)+'</h2>'+acts+'</div>'+(l?'<small>'+esc(l)+'</small>':'')+(editing?'<label>'+t('howL')+'<textarea data-how="'+i+'" rows="2" maxlength="500" placeholder="'+esc(t('howPh'))+'">'+esc(e.how||'')+'</textarea></label>'+(cfg.xt?'<label>'+t('tgL')+'<input data-gti="'+i+'" maxlength="8" placeholder="'+esc(recT(e.name)?clk(recT(e.name)):'30')+'" value="'+esc(e.tg?clk(e.tg):'')+'"></label>':''):e.how?'<details class="how"><summary>ⓘ '+t('howS')+'</summary><p>'+esc(e.how)+'</p></details>':'')+xRow(e,i)+
     '<div class="set head'+(e.bw?' nw':'')+'"><span>№</span><span>'+t('t')+'</span>'+(e.bw?'':'<span>'+t('w')+', '+unit()+'</span>')+'<span>'+t(isT(e)?'mTime':'nreps')+'</span><span>'+t('ok')+'</span></div>'+
-    e.sets.map((x,j)=>'<div class="set'+(e.bw?' nw':'')+'"><b>'+(j+1)+'</b>'+planCell(x,i,j,e)+(e.bw?'':cin('dw',x,i,j,t('w'),x.w,'decimal'))+cin('d',x,i,j,t('d'),x.t,isT(e)?'text':'decimal')+
-    '<button class="'+pCls(x,e)+'" data-a="ok" data-i="'+i+'" data-j="'+j+'" aria-label="'+t('ok')+', '+t('set')+' '+(j+1)+'" aria-pressed="'+!!x.ok+'">'+pTxt(x,e,i,j)+'</button></div>'+stm(e,j)).join('')+
+    e.sets.map((x,j)=>'<div class="set'+(e.bw?' nw':'')+'"><b'+(x.ad?' class="ad"':'')+'>'+(j+1)+'</b>'+planCell(x,i,j,e)+(e.bw?'':cin('dw',x,i,j,t('w'),x.w,'decimal'))+cin('d',x,i,j,t('d'),x.t,isT(e)?'text':'decimal')+
+    '<button class="'+pCls(x,e)+'" data-a="ok" data-i="'+i+'" data-j="'+j+'" aria-label="'+t('ok')+', '+t('set')+' '+(j+1)+'" aria-pressed="'+!!x.ok+'">'+pTxt(x,e,i,j)+'</button></div>'+stm(e,j)+snote(x,i,j)).join('')+xnote(e,i)+(!editing&&e.sets.length<50?'<div class="row" style="margin-top:10px"><button data-a="xset" data-i="'+i+'">'+t('xsetB')+'</button></div>':'')+
     (editing?'<div class="row" style="margin-top:12px;flex-wrap:wrap"><button data-a="plus" data-i="'+i+'">'+t('plus')+'</button><button data-a="minus" data-i="'+i+'"'+(e.sets.length<2?' disabled':'')+'>'+t('minus')+'</button><button data-a="mode" data-i="'+i+'">'+t(isT(e)?'toReps':'toTime')+'</button><button data-a="nw" data-i="'+i+'" aria-pressed="'+!!e.bw+'">'+t(e.bw?'nwOff':'nwOn')+'</button></div>':'')+'</section>'}).join('')+
   (!d.ex.length&&before().length?'<p><button data-a="copy">'+t('copy')+'</button></p>':'')+
-  (!d.ex.length&&!editing?'<p><small>'+t('hintEdit')+'</small></p>':'')+(editing?cpBlock(d)+'<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" required maxlength="60" autocomplete="off"></label><div class="wide chips" id="sug"></div><label class="wide ck"><input type="checkbox" name="bw">'+t('bwL')+'</label><label class="wide">'+t('howL')+'<textarea name="how" rows="2" maxlength="500" placeholder="'+esc(t('howPh'))+'"></textarea></label><label class="wide">'+t('exm')+'<select name="m"><option value="">'+t('mReps')+'</option><option value="t">'+t('mTime')+'</option></select></label>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps,'text','6-8')+field('w',t('w')+', '+unit(),'','text','50-60')+'<button class="primary wide">'+t('add')+'</button></form></section>':'')+
+  (!d.ex.length&&!editing?'<p><small>'+t('hintEdit')+'</small></p>':'')+(editing?cpBlock(d)+'<section class="card"><form id="add"><label class="wide">'+t('ex')+'<input name="name" required maxlength="60" autocomplete="off"></label><div class="wide chips" id="sug"></div><label class="wide ck"><input type="checkbox" name="bw">'+t('bwL')+'</label>'+(cfg.xt?'<label class="wide">'+t('tgL')+'<input name="tg" maxlength="8" placeholder="30"></label>':'')+'<label class="wide">'+t('howL')+'<textarea name="how" rows="2" maxlength="500" placeholder="'+esc(t('howPh'))+'"></textarea></label><label class="wide">'+t('exm')+'<select name="m"><option value="">'+t('mReps')+'</option><option value="t">'+t('mTime')+'</option></select></label>'+field('n',t('nsets'),cfg.sets)+field('t',t('nreps'),cfg.reps,'text','6-8')+field('w',t('w')+', '+unit(),'','text','50-60')+'<button class="primary wide">'+t('add')+'</button></form></section>':'')+
   '<label>'+t('note')+'<textarea id="note" rows="3" maxlength="2000">'+esc(d.note)+'</textarea></label>';
   summary();paint();updateSug();
 }
@@ -452,7 +488,7 @@ function clean(src){
   for(const[k,v]of Object.entries(src||{})){
     if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v?.ex))continue;
     const kept=v.ex.map((e,i)=>[e,i]).filter(([e])=>e&&Array.isArray(e.sets)&&e.sets.length).slice(0,60),ci=Number.isInteger(v.cur)?kept.findIndex(([,i])=>i===v.cur):-1,cur=ci>=0?{cur:ci}:{};
-    out[k]={...cur,...(typeof v.by==='string'&&v.by?{by:v.by.slice(0,40)}:{}),...tt(v),u:Date.now(),tp:cleanTp(v.tp),note:String(v.note||'').slice(0,2000),ex:kept.map(([e])=>({name:String(e.name||'').slice(0,60),skip:!!e.skip,...(e.m==='t'?{m:'t'}:{}),...(e.bw?{bw:true}:{}),...(e.how?{how:String(e.how).slice(0,500)}:{}),...tt(e),sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),dw:x?.dw!==undefined?s(x.dw):mdw(x),ok:!!x?.ok,...tt(x)}))}))};
+    out[k]={...cur,...(typeof v.by==='string'&&v.by?{by:v.by.slice(0,40)}:{}),...tt(v),u:Date.now(),tp:cleanTp(v.tp),note:String(v.note||'').slice(0,2000),ex:kept.map(([e])=>({name:String(e.name||'').slice(0,60),skip:!!e.skip,...(e.m==='t'?{m:'t'}:{}),...(e.bw?{bw:true}:{}),...(e.how?{how:String(e.how).slice(0,500)}:{}),...(e.cm?{cm:String(e.cm).slice(0,500)}:{}),...(+e.tg>0?{tg:Math.min(86400,Math.round(+e.tg))}:{}),...tt(e),sets:e.sets.slice(0,50).map(x=>({w:s(x?.w),t:s(x?.t),d:s(x?.d),dw:x?.dw!==undefined?s(x.dw):mdw(x),ok:!!x?.ok,...(x?.ad?{ad:true}:{}),...(['+','±','-'].includes(x?.q)?{q:x.q}:{}),...(x?.cm?{cm:String(x.cm).slice(0,200)}:{}),...tt(x)}))}))};
   }
   return out;
 }
@@ -487,11 +523,12 @@ $('app').addEventListener('click',ev=>{
   if(a==='leave'){leaveFriend();return}
   if(a==='ntf'){ntfToggle();return}
   if(a==='guide'){gOpen();return}
+  if(a==='note'){const k=date+'|'+i;nOpen.has(k)?nOpen.delete(k):nOpen.add(k);const y=scrollY;render();scrollTo(0,y);return}
   if(a==='ibxClear'){inbox.items=[];inboxSave();render();return}
   if(a==='tmx'){const e=days[date]?.ex[i];if(!e||viewing)return;let q=e.sets.findIndex(x=>!x.ok);if(q<0)q=e.sets.length-1;window.RepUpTimer?.bind({k:date,i,j:q},trng(e.sets[q].t)[1]);go('tm');return}
   if(a==='tmr'&&viewing)return;
   if(a==='ibxOpen'){inboxDrop(b.dataset.k);date=b.dataset.k;view='day';render();scrollTo(0,0);return}
-  if(viewing&&!['prev','next','today','open'].includes(a)&&!canWrite())return;
+  if(viewing&&!['prev','next','today','open','note'].includes(a)&&!canWrite())return;
   if(a!=='cp')msg='';if(a==='edit'){editing=!editing;render();return}if(a==='cp')return copyTo();
   if(a==='export')return exportData();
   if(a==='bakx')return exportBak(b.dataset.k);
@@ -509,9 +546,11 @@ $('app').addEventListener('click',ev=>{
     if(a==='nw'){const e=d.ex[i];if(e.bw)delete e.bw;else e.bw=true}
     if(a==='mode'){const e=d.ex[i];if(isT(e))delete e.m;else e.m='t';e.sets.forEach(x=>{x.t='';x.d='';x.ok=false;delete x.ts;delete x.te})}
     if(a==='skip'){const e=d.ex[i];e.skip=!e.skip;if(e.skip&&d.cur===i)delete d.cur}
-    if(a==='copy'){if(!d.tp&&days[prev].tp)d.tp={...days[prev].tp};d.ex=days[prev].ex.map(e=>({name:e.name,...(isT(e)?{m:'t'}:{}),...(e.bw?{bw:true}:{}),...(e.how?{how:e.how}:{}),sets:e.sets.map(x=>({w:x.w,t:x.t,d:'',dw:'',ok:false}))}))}
+    if(a==='copy'){if(!d.tp&&days[prev].tp)d.tp={...days[prev].tp};d.ex=days[prev].ex.map(e=>({name:e.name,...(isT(e)?{m:'t'}:{}),...(e.bw?{bw:true}:{}),...(e.how?{how:e.how}:{}),...(+e.tg>0?{tg:+e.tg}:{}),sets:e.sets.filter(x=>!x.ad).map(x=>({w:x.w,t:x.t,d:'',dw:'',ok:false}))}))}
     if(a==='plus'){const x=d.ex[i].sets.at(-1);d.ex[i].sets.push({w:x.w,t:x.t,d:'',dw:'',ok:false})}
     if(a==='minus')d.ex[i].sets.pop();
+    if(a==='xset'){const e=d.ex[i];if(e&&e.sets.length<50){const x=e.sets.at(-1);e.sets.push({w:x.w,t:x.t,d:'',dw:'',ok:false,ad:true})}}
+    if(a==='rate'){const x=d.ex[i].sets[j];if(x.q===b.dataset.q)delete x.q;else x.q=b.dataset.q}
     if(a==='tmr')timing(b.dataset.w,d,i,u0);
     if(a==='ok'){const e=d.ex[i],x=e.sets[j],n=Date.now();
       if(cfg.st&&!x.ok&&!x.ts){x.ts=n;delete x.te;if(cfg.xt){if(!e.ts)e.ts=n;delete e.te}if(!d.ts&&date===iso(new Date()))d.ts=n}   // старт підходу
@@ -528,6 +567,9 @@ $('app').addEventListener('input',ev=>{
   if(el.name==='name'&&el.form?.id==='add')updateSug();
   else if(el.id==='note'){edit().note=el.value;save()}
   else if(el.dataset.how!==undefined){const e=edit().ex[el.dataset.how];if(e){if(el.value.trim())e.how=el.value.slice(0,500);else delete e.how;save()}}
+  else if(el.dataset.gti!==undefined){const e=edit().ex[el.dataset.gti];if(e){const v=tgParse(el.value);if(v)e.tg=v;else delete e.tg;save()}}
+  else if(el.dataset.cmx!==undefined){const e=edit().ex[el.dataset.cmx];if(e){if(el.value.trim())e.cm=el.value.slice(0,500);else delete e.cm;save()}}
+  else if(el.dataset.cms!==undefined){const[a,b]=el.dataset.cms.split(':'),x=edit().ex[a]?.sets[b];if(x){if(el.value.trim())x.cm=el.value.slice(0,200);else delete x.cm;save()}}
   else if(el.dataset.tc){const d=edit();d.tp=d.tp||{};d.tp['c'+el.dataset.tc]=el.value.slice(0,30);save()}
   else if(el.dataset.f){
     const u0=days[date]?.u||0,e=edit().ex[el.dataset.i],x=e.sets[el.dataset.j];x[el.dataset.f]=el.value;
@@ -554,8 +596,8 @@ $('app').addEventListener('change',async ev=>{
 $('app').addEventListener('submit',ev=>{
   ev.preventDefault();if(ro())return;if(day().ex.length>=60){msg=t('maxEx');render();return}const f=ev.target.elements,val=n=>f.namedItem(n).value,name=resolve(val('name').trim());if(!name)return;
   const n=Math.min(20,Math.max(1,Math.round(num(val('n')))));
-  const bw=f.namedItem('bw').checked,how=(val('how').trim()||lastHow(name)).slice(0,500);
-  edit().ex.push({name,...(val('m')==='t'?{m:'t'}:{}),...(bw?{bw:true}:{}),...(how?{how}:{}),sets:Array.from({length:n},()=>({w:bw?'':val('w'),t:val('t'),d:'',dw:'',ok:false}))});
+  const tgv=f.namedItem('tg')?tgParse(val('tg')):0,bw=f.namedItem('bw').checked,how=(val('how').trim()||lastHow(name)).slice(0,500);
+  edit().ex.push({name,...(val('m')==='t'?{m:'t'}:{}),...(bw?{bw:true}:{}),...(how?{how}:{}),...(tgv?{tg:tgv}:{}),sets:Array.from({length:n},()=>({w:bw?'':val('w'),t:val('t'),d:'',dw:'',ok:false}))});
   save();render();
 });
 // ---- гайд: інтерактивний. Підсвічує реальні кнопки, сам переходить по вкладках; сам показується лише при першому запуску, далі — з налаштувань

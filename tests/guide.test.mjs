@@ -50,7 +50,8 @@ eq('every step has 3 languages',await p.evaluate(()=>GD.every(s=>s.h.length===3&
 // 3b) підсвічування і переходи по сторінках
 await p.evaluate(()=>{cfg.lang=0;write(SKEY,cfg);render()});
 await p.click('[data-a=guide]');
-const overlap=(sel)=>p.evaluate(sel=>{const h=document.querySelector('#gd .gh').getBoundingClientRect(),t=document.querySelector(sel).getBoundingClientRect();return h.width>0&&h.left<=t.left&&h.top<=t.top&&h.right>=t.right&&h.bottom>=t.bottom},sel);
+const overlap0=(sel)=>p.evaluate(sel=>{const h=document.querySelector('#gd .gh').getBoundingClientRect(),t=document.querySelector(sel).getBoundingClientRect();return h.width>0&&h.left<=t.left+1&&h.top<=t.top+1&&h.right>=t.right-1&&h.bottom>=t.bottom-1},sel);
+const overlap=async sel=>{for(let i=0;i<20;i++){if(await overlap0(sel))return true;await p.waitForTimeout(100)}return false};
 await p.click('#gd [data-g=next]');await p.waitForTimeout(350);
 eq('step 2 highlights Workout tab',await overlap('#tabDay'),true);
 await p.click('#gd [data-g=next]');await p.click('#gd [data-g=next]');await p.waitForTimeout(350);

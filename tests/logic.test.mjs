@@ -57,7 +57,7 @@ eq('unknown friend name fallback',await p.locator('#app').innerText().then(s=>s.
 await p.click('[data-a=ibxClear]');
 eq('inbox dismiss',await ev(()=>inbox.items.length),0);
 await ev(()=>{RepUpData.reset();view='cfg';render()});
-eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.21')),true);
+eq('version in settings',await p.locator('#app').innerText().then(s=>s.includes('RepUp 0.23')),true);
 // інтерфейс: створити вправу й відмітити підхід
 await ev(()=>{cfg.lang=0;write(SKEY,cfg);view='day';date='2026-04-04';render()});
 await p.click('[data-a=edit]');
